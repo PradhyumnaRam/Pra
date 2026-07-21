@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purohit sign-in — e-Purohita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
+    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
+    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
+    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 18px 40px -28px rgba(42,26,16,.45);
+    --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
+  h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.14;margin:0;}
+  a{color:inherit;text-decoration:none;}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px;}
+  header{border-bottom:1px solid var(--hair);background:rgba(246,237,214,.9);}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:70px;}
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
+  .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .brand em{color:var(--kumkum);font-style:normal;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-family:var(--body);font-weight:700;font-size:.92rem;padding:.7em 1.3em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:.16s;}
+  .btn-primary{background:var(--kumkum);color:#F6EDD6;}
+  .btn-primary:hover{background:var(--kumkum-deep);}
+  .btn-primary:disabled{background:var(--sandal-deep);color:var(--ink-soft);cursor:not-allowed;}
+  .btn-ghost{background:transparent;border-color:var(--brass);color:var(--ink);}
+  .btn-ghost:hover{background:var(--sandal);}
+  .btn-sm{padding:.5em 1.1em;font-size:.84rem;}
+
+  /* login */
+  .login-wrap{max-width:410px;margin:64px auto;}
+  .login-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;box-shadow:var(--shadow);padding:36px 32px;}
+  .login-card .om{font-family:var(--sans-skt);color:var(--kumkum);font-size:1.7rem;text-align:center;display:block;}
+  .login-card h1{font-size:1.7rem;text-align:center;margin:.3rem 0 .2rem;}
+  .login-card p{text-align:center;color:var(--ink-soft);font-size:.92rem;margin:0 0 1.4rem;}
+  .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1rem;}
+  .field label{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);}
+  input,select,textarea{font-family:var(--body);font-size:.95rem;color:var(--ink);background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.65em .75em;width:100%;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
+  .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
+  .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+
+  /* dashboard */
+  .dash-top{display:flex;align-items:center;justify-content:space-between;padding:34px 0 8px;flex-wrap:wrap;gap:12px;}
+  .dash-top .hi{font-family:var(--display);font-size:2rem;}
+  .dash-top .hi span{color:var(--kumkum);}
+  .section{padding:26px 0;}
+  .section > h2{font-size:1.5rem;margin-bottom:2px;}
+  .section > .lead{color:var(--ink-soft);font-size:.94rem;margin:0 0 18px;}
+  .empty{color:var(--ink-soft);font-style:italic;padding:10px 0;}
+
+  .req-card{background:var(--parchment);border:1px solid var(--hair);border-left:4px solid var(--brass);border-radius:4px;padding:16px 18px;margin-bottom:12px;}
+  .req-card.st-requested{border-left-color:var(--kumkum);}
+  .req-card.st-accepted{border-left-color:var(--leaf);}
+  .req-card .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;}
+  .req-card h3{font-size:1.18rem;}
+  .req-card .when{color:var(--ink-soft);font-size:.9rem;margin-top:.1rem;}
+  .badge{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:.28em .7em;border-radius:20px;white-space:nowrap;}
+  .badge.requested{background:#fbe7c7;color:var(--brass-text);}
+  .badge.accepted{background:var(--leaf-tint);color:var(--leaf);}
+  .badge.declined{background:#e9e3d6;color:#8a7d67;}
+  .req-card .who{margin:.6rem 0 0;font-size:.92rem;color:var(--ink-soft);}
+  .req-card .who b{color:var(--ink);font-weight:700;}
+  .req-card .actions{display:flex;gap:.6rem;margin-top:.9rem;}
+  .btn-decline{background:transparent;border-color:var(--hair);color:var(--ink-soft);}
+  .btn-decline:hover{background:#f2e3e3;border-color:var(--kumkum);color:var(--kumkum);}
+
+  /* calendar */
+  .panchanga{background:var(--parchment);border:1px solid var(--brass);border-radius:4px;box-shadow:var(--shadow);overflow:hidden;max-width:620px;}
+  .cal-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(var(--kumkum),var(--kumkum-deep));color:#F6EDD6;}
+  .cal-top .m{font-family:var(--display);font-size:1.3rem;}
+  .cal-top .m span{display:block;font-family:var(--sans-skt);font-size:.72rem;opacity:.82;}
+  .nav-btn{background:rgba(246,237,214,.14);border:1px solid rgba(246,237,214,.4);color:#F6EDD6;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1rem;}
+  .nav-btn:hover{background:rgba(246,237,214,.28);}
+  .cal-nav{display:flex;gap:.5rem;}
+  .dow{display:grid;grid-template-columns:repeat(7,1fr);background:var(--sandal-deep);border-bottom:1px solid var(--hair);}
+  .dow span{text-align:center;padding:8px 0;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);}
+  .dow span.sun{color:var(--kumkum);}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);}
+  .cell{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);min-height:80px;padding:5px;display:flex;flex-direction:column;gap:4px;}
+  .cell:nth-child(7n){border-right:0;}
+  .cell.pad{background:repeating-linear-gradient(45deg,transparent,transparent 6px,rgba(122,94,30,.05) 6px,rgba(122,94,30,.05) 7px);}
+  .cell.past{opacity:.4;}
+  .date{font-family:var(--display);font-size:.95rem;color:var(--ink);padding:1px 3px;}
+  .cell.today .date{background:var(--brass);color:#F6EDD6;border-radius:3px;}
+  .slots{display:flex;flex-direction:column;gap:4px;margin-top:auto;}
+  .slot{border:1px solid var(--leaf);background:var(--leaf-tint);color:var(--leaf);font-size:.64rem;font-weight:800;text-align:center;padding:3px;border-radius:2px;cursor:pointer;transition:.12s;}
+  .slot:hover{filter:brightness(.96);}
+  .slot.blocked{background:var(--kumkum);border-color:var(--kumkum-deep);color:#F6EDD6;}
+  .slot.booked{background:repeating-linear-gradient(45deg,var(--brass),var(--brass) 4px,#b78f3c 4px,#b78f3c 8px);border-color:var(--brass-text);color:#3a2c0e;cursor:not-allowed;}
+  .cell.past .slot{pointer-events:none;}
+  .legend2{display:flex;gap:1.2rem;flex-wrap:wrap;padding:12px 18px;font-size:.76rem;color:var(--ink-soft);border-top:1px solid var(--hair);}
+  .legend2 span{display:inline-flex;align-items:center;gap:.4em;}
+  .dot{width:13px;height:10px;border-radius:2px;}
+  .dot.open{background:var(--leaf-tint);border:1px solid var(--leaf);}
+  .dot.blk{background:var(--kumkum);}
+  .dot.bk{background:var(--brass);}
+  .cal-hint{color:var(--ink-soft);font-size:.9rem;margin:0 0 14px;}
+  footer{border-top:1px solid var(--hair);margin-top:40px;padding:24px 0;color:var(--ink-soft);font-size:.85rem;text-align:center;}
+  @media(max-width:560px){.cell{min-height:66px;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>Sign out</button>
+  </div>
+</header>
+
+<!-- LOGIN VIEW -->
+<div class="login-wrap" id="loginView" hidden>
+  <div class="login-card">
+    <span class="om">॥ श्री ॥</span>
+    <h1>Purohit sign-in</h1>
+    <p>Sign in to see your booking requests and manage your calendar.</p>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+    <button class="btn btn-primary" id="loginBtn" style="width:100%">Sign in</button>
+    <div class="msg" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div id="dashView" hidden>
+  <div class="wrap">
+    <div class="dash-top">
+      <div class="hi">Namaste, <span id="who"></span></div>
+    </div>
+
+    <div class="section">
+      <h2>Booking requests</h2>
+      <p class="lead">New requests are waiting for your reply. Accepting one reserves that slot; declining frees it.</p>
+      <div id="requestList"></div>
+    </div>
+
+    <div class="section">
+      <h2>Upcoming &amp; past</h2>
+      <p class="lead">Everything you've accepted or declined.</p>
+      <div id="otherList"></div>
+    </div>
+
+    <div class="section">
+      <h2>My calendar</h2>
+      <p class="cal-hint">Tap a <b>morning</b> or <b>evening</b> slot to block it (you're unavailable). Tap a blocked slot to free it again. Accepted bookings show in brass and are locked.</p>
+      <div class="panchanga">
+        <div class="cal-top">
+          <div class="m" id="calMonth">Month<span id="calSkt"></span></div>
+          <div class="cal-nav">
+            <button class="nav-btn" id="prevM" aria-label="Previous month">‹</button>
+            <button class="nav-btn" id="nextM" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="dow"><span class="sun">Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div class="grid" id="calGrid"></div>
+        <div class="legend2">
+          <span><span class="dot open"></span> Open</span>
+          <span><span class="dot blk"></span> Blocked (tap to free)</span>
+          <span><span class="dot bk"></span> Booked</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>e‑Purohita · purohit console</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SKT_MONTHS=['माघ','फाल्गुन','चैत्र','वैशाख','ज्येष्ठ','आषाढ','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष'];
+const PERIOD_LABEL={morning:'Morning',evening:'Evening'};
+
+let PUROHIT=null;
+const BLOCKS=new Set();   // "YYYY-MM-DD|morning"  — removable
+const BOOKED=new Set();   // "YYYY-MM-DD|morning"  — accepted bookings, locked
+const today=new Date(); today.setHours(0,0,0,0);
+let viewY=today.getFullYear(), viewM=today.getMonth();
+
+function pad(n){return String(n).padStart(2,'0');}
+function ds(y,m,d){return `${y}-${pad(m+1)}-${pad(d)}`;}
+
+// ---------- auth ----------
+async function boot(){
+  const { data:{ session } } = await db.auth.getSession();
+  if(session){ await openDashboard(session.user); }
+  else { $('loginView').hidden=false; }
+}
+async function doLogin(){
+  const email=$('email').value.trim(), password=$('password').value;
+  $('loginErr').className='msg';
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+  if(error){ $('loginErr').className='msg err'; $('loginErr').textContent=error.message; return; }
+  $('loginView').hidden=true;
+  await openDashboard(data.user);
+}
+async function doLogout(){ await db.auth.signOut(); location.reload(); }
+
+async function openDashboard(user){
+  const { data:p, error } = await db.from('purohits').select('*').eq('user_id', user.id).maybeSingle();
+  if(error){ alert('Error loading your profile: '+error.message); return; }
+  if(!p){
+    $('loginView').hidden=false;
+    $('loginErr').className='msg err';
+    $('loginErr').textContent="This login isn't linked to a purohit profile yet.";
+    await db.auth.signOut();
+    return;
+  }
+  PUROHIT=p;
+  $('who').textContent=p.name;
+  $('dashView').hidden=false;
+  $('logoutBtn').hidden=false;
+  await refresh();
+}
+
+// ---------- data ----------
+async function refresh(){
+  BLOCKS.clear(); BOOKED.clear();
+
+  const { data:bookings } = await db.from('bookings')
+    .select('id,slot_date,slot_period,customer_name,customer_phone,customer_address,notes,status,ceremony:ceremonies(name)')
+    .eq('purohit_id', PUROHIT.id)
+    .order('slot_date',{ascending:true});
+
+  const { data:blocks } = await db.from('availability_blocks')
+    .select('slot_date,slot_period')
+    .eq('purohit_id', PUROHIT.id);
+
+  (blocks||[]).forEach(b=> BLOCKS.add(`${b.slot_date}|${b.slot_period}`));
+  (bookings||[]).forEach(b=>{ if(b.status==='accepted') BOOKED.add(`${b.slot_date}|${b.slot_period}`); });
+
+  renderBookings(bookings||[]);
+  renderCalendar();
+}
+
+function bookingCard(b){
+  const label=PERIOD_LABEL[b.slot_period]||b.slot_period;
+  const cer=b.ceremony ? b.ceremony.name : 'Ceremony';
+  let actions='';
+  if(b.status==='requested'){
+    actions=`<div class="actions">
+      <button class="btn btn-primary btn-sm" data-accept="${b.id}">Accept</button>
+      <button class="btn btn-decline btn-sm" data-decline="${b.id}">Decline</button>
+    </div>`;
+  }
+  return `<div class="req-card st-${b.status}">
+    <div class="top">
+      <div><h3>${cer}</h3><div class="when">${label}, ${b.slot_date}</div></div>
+      <span class="badge ${b.status}">${b.status}</span>
+    </div>
+    <div class="who"><b>${b.customer_name}</b> · ${b.customer_phone}${b.customer_address?` · ${b.customer_address}`:''}${b.notes?`<br>“${b.notes}”`:''}</div>
+    ${actions}
+  </div>`;
+}
+function renderBookings(list){
+  const requested=list.filter(b=>b.status==='requested');
+  const others=list.filter(b=>b.status!=='requested');
+  $('requestList').innerHTML = requested.length ? requested.map(bookingCard).join('') : '<p class="empty">No new requests right now.</p>';
+  $('otherList').innerHTML   = others.length   ? others.map(bookingCard).join('')   : '<p class="empty">Nothing yet.</p>';
+  document.querySelectorAll('[data-accept]').forEach(el=>el.addEventListener('click',()=>decide(el.dataset.accept,'accepted')));
+  document.querySelectorAll('[data-decline]').forEach(el=>el.addEventListener('click',()=>decide(el.dataset.decline,'declined')));
+}
+
+async function decide(id,newStatus){
+  const { error } = await db.from('bookings').update({status:newStatus}).eq('id',id);
+  if(error){
+    if(error.code==='23505'){ alert('That slot already has an accepted booking. Decline this one, or free the other first.'); }
+    else{ alert('Could not update: '+error.message); }
+    return;
+  }
+  await refresh();
+}
+
+// ---------- calendar ----------
+function slotBtn(dateStr,period,isPast){
+  const key=`${dateStr}|${period}`;
+  const booked=BOOKED.has(key), blocked=BLOCKS.has(key);
+  const b=document.createElement('button'); b.type='button';
+  b.textContent=period==='morning'?'Morning':'Evening';
+  b.className='slot'+(booked?' booked':blocked?' blocked':'');
+  if(!booked && !isPast){
+    b.addEventListener('click',()=>toggleBlock(dateStr,period,blocked));
+  }
+  return b;
+}
+async function toggleBlock(dateStr,period,isBlocked){
+  if(isBlocked){
+    const { error } = await db.from('availability_blocks').delete()
+      .eq('purohit_id',PUROHIT.id).eq('slot_date',dateStr).eq('slot_period',period);
+    if(error){ alert('Could not free slot: '+error.message); return; }
+    BLOCKS.delete(`${dateStr}|${period}`);
+  } else {
+    const { error } = await db.from('availability_blocks').insert({
+      purohit_id:PUROHIT.id, slot_date:dateStr, slot_period:period });
+    if(error){ alert('Could not block slot: '+error.message); return; }
+    BLOCKS.add(`${dateStr}|${period}`);
+  }
+  renderCalendar();
+}
+function renderCalendar(){
+  $('calMonth').childNodes[0].nodeValue=`${MONTHS[viewM]} ${viewY}`;
+  $('calSkt').textContent=SKT_MONTHS[viewM];
+  const grid=$('calGrid'); grid.innerHTML='';
+  const first=new Date(viewY,viewM,1).getDay();
+  const days=new Date(viewY,viewM+1,0).getDate();
+  const prevDays=new Date(viewY,viewM,0).getDate();
+  for(let i=first-1;i>=0;i--){const c=document.createElement('div');c.className='cell pad';c.innerHTML=`<span class="date" style="opacity:.35">${prevDays-i}</span>`;grid.appendChild(c);}
+  for(let d=1;d<=days;d++){
+    const cell=document.createElement('div');cell.className='cell';
+    const dt=new Date(viewY,viewM,d);dt.setHours(0,0,0,0);
+    const isPast=dt<today;
+    if(isPast)cell.classList.add('past');
+    if(dt.getTime()===today.getTime())cell.classList.add('today');
+    cell.innerHTML=`<span class="date">${d}</span>`;
+    const dstr=ds(viewY,viewM,d);
+    const slots=document.createElement('div');slots.className='slots';
+    slots.appendChild(slotBtn(dstr,'morning',isPast));
+    slots.appendChild(slotBtn(dstr,'evening',isPast));
+    cell.appendChild(slots);grid.appendChild(cell);
+  }
+}
+
+// ---------- wire up ----------
+$('loginBtn').addEventListener('click',doLogin);
+$('password').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+$('logoutBtn').addEventListener('click',doLogout);
+$('prevM').addEventListener('click',()=>{viewM--;if(viewM<0){viewM=11;viewY--;}renderCalendar();});
+$('nextM').addEventListener('click',()=>{viewM++;if(viewM>11){viewM=0;viewY++;}renderCalendar();});
+boot();
+</script>
+</body>
+</html>

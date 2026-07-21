@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ceremonies — e-Purohita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
+    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
+    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
+    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 18px 40px -28px rgba(42,26,16,.45);
+    --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
+  a{color:inherit;text-decoration:none;}
+  h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:.01em;line-height:1.12;margin:0;}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 24px;}
+  .eyebrow{font-family:var(--body);font-weight:700;text-transform:uppercase;letter-spacing:.24em;font-size:.72rem;color:var(--kumkum);display:inline-flex;align-items:center;gap:.6em;}
+  .eyebrow .om{font-family:var(--sans-skt);font-size:1.05rem;letter-spacing:0;color:var(--brass);}
+  /* header */
+  header{position:sticky;top:0;z-index:40;background:rgba(246,237,214,.86);backdrop-filter:blur(9px);border-bottom:1px solid var(--hair);}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:72px;}
+  .brand{display:flex;align-items:center;gap:.62rem;font-family:var(--display);font-size:1.42rem;letter-spacing:.02em;}
+  .brand .mark{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);font-size:1.1rem;line-height:1;box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .brand b{font-weight:400;}.brand em{color:var(--kumkum);font-style:normal;}
+  nav.links{display:flex;align-items:center;gap:2rem;}
+  nav.links a{font-size:.94rem;font-weight:600;color:var(--ink-soft);transition:color .18s;}
+  nav.links a:hover,nav.links a[aria-current]{color:var(--kumkum);}
+  .btn{display:inline-flex;align-items:center;gap:.5em;font-weight:700;font-size:.94rem;padding:.72em 1.4em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:transform .16s,box-shadow .16s,background .16s;}
+  .btn-primary{background:var(--kumkum);color:#F6EDD6;box-shadow:0 8px 20px -12px rgba(176,30,36,.9);}
+  .btn-primary:hover{background:var(--kumkum-deep);transform:translateY(-1px);}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--brass);}
+  .btn-ghost:hover{background:var(--sandal);}
+  .menu-btn{display:none;background:none;border:0;cursor:pointer;padding:6px;}
+  .menu-btn span{display:block;width:24px;height:2px;background:var(--ink);margin:5px 0;}
+  /* page hero */
+  .phead{padding:66px 0 40px;border-bottom:1px solid var(--hair);background:linear-gradient(var(--parchment-2),var(--parchment));}
+  .phead h1{font-size:clamp(2.4rem,5vw,3.8rem);margin:.55rem 0 0;}
+  .phead p{color:var(--ink-soft);font-size:1.12rem;max-width:56ch;margin:1.1rem 0 0;}
+  /* category filter */
+  .filters{display:flex;gap:.6rem;flex-wrap:wrap;padding:26px 0 0;}
+  .filters button{font-family:var(--body);font-weight:700;font-size:.86rem;letter-spacing:.02em;color:var(--ink-soft);background:transparent;border:1px solid var(--hair);border-radius:40px;padding:.5em 1.1em;cursor:pointer;transition:.16s;}
+  .filters button:hover{border-color:var(--brass);}
+  .filters button.on{background:var(--kumkum);border-color:var(--kumkum);color:#F6EDD6;}
+  /* group */
+  section{padding:56px 0;}
+  .grp{margin-bottom:14px;}
+  .grp-h{display:flex;align-items:baseline;gap:1rem;margin-bottom:22px;}
+  .grp-h h2{font-size:1.9rem;}
+  .grp-h .line{flex:1;height:1px;background:var(--hair);}
+  .svc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;}
+  .svc{background:var(--parchment);border:1px solid var(--hair);border-radius:3px;padding:26px 24px;display:flex;gap:18px;transition:transform .2s,box-shadow .2s;}
+  .svc:hover{transform:translateY(-3px);box-shadow:var(--shadow);}
+  .svc .gl{font-family:var(--sans-skt);color:var(--kumkum);font-size:2rem;line-height:1;flex:0 0 auto;}
+  .svc .body{flex:1;}
+  .svc h3{font-size:1.35rem;}
+  .svc .skt{font-family:var(--sans-skt);color:var(--brass-text);font-size:.95rem;}
+  .svc p{font-size:.93rem;color:var(--ink-soft);margin:.55rem 0 .9rem;}
+  .meta{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;font-size:.82rem;color:var(--ink-soft);border-top:1px solid var(--hair);padding-top:.85rem;}
+  .meta b{color:var(--ink);font-weight:700;}
+  .meta .price{color:var(--kumkum);font-weight:800;}
+  .svc .go{display:inline-flex;align-items:center;gap:.4em;margin-top:1rem;font-weight:700;font-size:.88rem;color:var(--kumkum);}
+  .svc .go:hover{gap:.7em;}
+  /* help band */
+  .help{background:var(--sandal);border-block:1px solid var(--hair);text-align:center;}
+  .help h2{font-size:clamp(1.8rem,3.4vw,2.6rem);}
+  .help p{color:var(--ink-soft);max-width:48ch;margin:1rem auto 1.8rem;font-size:1.05rem;}
+  /* footer */
+  footer{background:var(--ink);color:var(--sandal);padding:56px 0 30px;}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;}
+  footer h4{font-family:var(--display);font-size:1.2rem;color:var(--parchment);margin:0 0 1rem;}
+  footer a{display:block;color:rgba(236,220,180,.72);font-size:.92rem;padding:.28rem 0;transition:color .16s;}
+  footer a:hover{color:#fff;}
+  footer .brand{color:var(--parchment);margin-bottom:.8rem;}footer .brand .mark{box-shadow:none;}
+  footer .brand b{color:var(--parchment);}
+  .foot-note{margin-top:36px;padding-top:20px;border-top:1px solid rgba(236,220,180,.18);font-size:.82rem;color:rgba(236,220,180,.55);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  @media(max-width:900px){nav.links{display:none;}.menu-btn{display:block;}.svc-grid{grid-template-columns:1fr;}.foot-grid{grid-template-columns:1fr 1fr;}}
+  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+    <nav class="links">
+      <a href="services.html" aria-current="page">Ceremonies</a>
+      <a href="purohits.html">Purohits</a>
+      <a href="epurohita.html#how">How it works</a>
+      <a href="purohit-login.html">Purohit login</a>
+    </nav>
+    <a href="purohits.html" class="btn btn-primary">Book a purohit</a>
+    <button class="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="phead">
+  <div class="wrap">
+    <span class="eyebrow"><span class="om">॥ श्री ॥</span> The ceremonies we arrange</span>
+    <h1>Rites for every threshold of life</h1>
+    <p>Each ceremony is performed to the vidhi of your tradition, by a purohit fluent in your language. Timings are set to muhurta, and every booking comes with a samagri list so nothing is missed on the day.</p>
+    <div class="filters" id="filters">
+      <button class="on" data-cat="all">All</button>
+      <button data-cat="home">Home &amp; property</button>
+      <button data-cat="milestone">Milestones</button>
+      <button data-cat="puja">Devotional pujas</button>
+      <button data-cat="homa">Homas</button>
+      <button data-cat="ancestral">Ancestral rites</button>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap" id="catalog"></div>
+</section>
+
+<section class="help">
+  <div class="wrap">
+    <span class="eyebrow" style="justify-content:center;"><span class="om">◆</span> Not sure which?</span>
+    <h2>Tell us the occasion, we'll guide the rest</h2>
+    <p>Whether it's a new home, a newborn, or a remembrance, we'll help you choose the right ceremony and the right muhurta for your family.</p>
+    <a href="purohits.html" class="btn btn-primary">Find a purohit</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑Purohita</b></a>
+        <p style="color:rgba(236,220,180,.7);font-size:.92rem;max-width:30ch;">Connecting families with verified purohits for authentic Vedic ceremonies across Karnataka and beyond.</p>
+      </div>
+      <div><h4>Ceremonies</h4><a href="services.html">Griha Pravesha</a><a href="services.html">Satyanarayana Puja</a><a href="services.html">Namakarana</a><a href="services.html">Vivaha</a></div>
+      <div><h4>Company</h4><a href="epurohita.html">Home</a><a href="purohits.html">Our purohits</a><a href="#">Contact</a></div>
+      <div><h4>Get in touch</h4><a href="tel:+919731799610">+91 97317 99610</a><a href="#">Bengaluru, Karnataka</a><a href="#">hello@epurohita.in</a></div>
+    </div>
+    <div class="foot-note"><span>© 2026 e‑Purohita. All rights reserved.</span><span>Made with reverence · Terms · Privacy</span></div>
+  </div>
+</footer>
+
+<script>
+const CATS={home:'Home & property',milestone:'Milestones',puja:'Devotional pujas',homa:'Homas',ancestral:'Ancestral rites'};
+const GLYPHS={'griha-pravesha':'🪔','bhoomi-puja':'🧱','vastu-shanti':'🧭','namakarana':'👶','annaprashana':'🍚','upanayana':'🧵','vivaha':'💍','seemantham':'🌸','satyanarayana':'🌕','lakshmi-puja':'🪷','ganapati-homa':'🐘','navagraha-homa':'✴️','mrityunjaya-homa':'🛡️','sudarshana-homa':'🌀','shraddha':'🌾','tarpana':'💧'};
+let SERVICES=[];
+
+const catalog=document.getElementById('catalog');
+function render(filter){
+  catalog.innerHTML='';
+  const groups = filter==='all' ? Object.keys(CATS) : [filter];
+  groups.forEach(cat=>{
+    const items=SERVICES.filter(s=>s.cat===cat);
+    if(!items.length) return;
+    const grp=document.createElement('div'); grp.className='grp';
+    grp.innerHTML=`<div class="grp-h"><h2>${CATS[cat]}</h2><span class="line"></span></div>`;
+    const grid=document.createElement('div'); grid.className='svc-grid';
+    items.forEach(s=>{
+      const el=document.createElement('div'); el.className='svc';
+      el.innerHTML=`<div class="gl">${s.gl}</div><div class="body">
+        <h3>${s.t}</h3><div class="skt">${s.skt}</div>
+        <p>${s.d}</p>
+        <div class="meta"><span><b>Duration</b> · ${s.dur}</span><span><b>When</b> · ${s.when}</span><span class="price">from ${s.price}</span></div>
+        <a class="go" href="purohits.html">Find a purohit →</a>
+      </div>`;
+      grid.appendChild(el);
+    });
+    grp.appendChild(grid); catalog.appendChild(grp);
+  });
+}
+async function load(){
+  catalog.innerHTML='<p style="color:var(--ink-soft)">Loading ceremonies…</p>';
+  const { data, error } = await db
+    .from('ceremonies')
+    .select('slug,name,sanskrit_name,category,description,duration,typical_timing,base_price')
+    .eq('is_active', true)
+    .order('sort_order');
+  if(error){ catalog.innerHTML='<p style="color:var(--kumkum)">Couldn\'t load ceremonies: '+error.message+'</p>'; console.error(error); return; }
+  SERVICES=(data||[]).map(c=>({
+    cat:c.category, gl:GLYPHS[c.slug]||'🕉️', t:c.name, skt:c.sanskrit_name||'',
+    d:c.description||'', dur:c.duration||'—', when:c.typical_timing||'—',
+    price:c.base_price ? '₹'+Number(c.base_price).toLocaleString('en-IN') : 'on request'
+  }));
+  render('all');
+}
+load();
+document.querySelectorAll('#filters button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#filters button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); render(b.dataset.cat);
+    window.scrollTo({top:document.querySelector('#catalog').offsetTop-90,behavior:'smooth'});
+  });
+});
+document.querySelector('.menu-btn').addEventListener('click',()=>{
+  const n=document.querySelector('nav.links');
+  n.style.cssText='display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--parchment);padding:16px 24px;gap:1rem;border-bottom:1px solid var(--hair);';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Purohits — e-Purohita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
+    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
+    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
+    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 18px 40px -28px rgba(42,26,16,.45);
+    --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
+  a{color:inherit;text-decoration:none;}
+  h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:.01em;line-height:1.12;margin:0;}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 24px;}
+  .eyebrow{font-family:var(--body);font-weight:700;text-transform:uppercase;letter-spacing:.24em;font-size:.72rem;color:var(--kumkum);display:inline-flex;align-items:center;gap:.6em;}
+  .eyebrow .om{font-family:var(--sans-skt);font-size:1.05rem;letter-spacing:0;color:var(--brass);}
+  header{position:sticky;top:0;z-index:40;background:rgba(246,237,214,.86);backdrop-filter:blur(9px);border-bottom:1px solid var(--hair);}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:72px;}
+  .brand{display:flex;align-items:center;gap:.62rem;font-family:var(--display);font-size:1.42rem;letter-spacing:.02em;}
+  .brand .mark{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);font-size:1.1rem;line-height:1;box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .brand b{font-weight:400;}.brand em{color:var(--kumkum);font-style:normal;}
+  nav.links{display:flex;align-items:center;gap:2rem;}
+  nav.links a{font-size:.94rem;font-weight:600;color:var(--ink-soft);transition:color .18s;}
+  nav.links a:hover,nav.links a[aria-current]{color:var(--kumkum);}
+  .btn{display:inline-flex;align-items:center;gap:.5em;font-weight:700;font-size:.94rem;padding:.72em 1.4em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:transform .16s,box-shadow .16s,background .16s;}
+  .btn-primary{background:var(--kumkum);color:#F6EDD6;box-shadow:0 8px 20px -12px rgba(176,30,36,.9);}
+  .btn-primary:hover{background:var(--kumkum-deep);transform:translateY(-1px);}
+  .menu-btn{display:none;background:none;border:0;cursor:pointer;padding:6px;}
+  .menu-btn span{display:block;width:24px;height:2px;background:var(--ink);margin:5px 0;}
+  .phead{padding:66px 0 40px;border-bottom:1px solid var(--hair);background:linear-gradient(var(--parchment-2),var(--parchment));}
+  .phead h1{font-size:clamp(2.4rem,5vw,3.8rem);margin:.55rem 0 0;}
+  .phead p{color:var(--ink-soft);font-size:1.12rem;max-width:54ch;margin:1.1rem 0 0;}
+  .filters{display:flex;gap:.6rem;flex-wrap:wrap;padding:26px 0 0;align-items:center;}
+  .filters .lbl{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-text);margin-right:.3rem;}
+  .filters button{font-family:var(--body);font-weight:700;font-size:.86rem;color:var(--ink-soft);background:transparent;border:1px solid var(--hair);border-radius:40px;padding:.5em 1.1em;cursor:pointer;transition:.16s;}
+  .filters button:hover{border-color:var(--brass);}
+  .filters button.on{background:var(--kumkum);border-color:var(--kumkum);color:#F6EDD6;}
+  section{padding:52px 0;}
+  .p-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+  .pcard{background:var(--parchment);border:1px solid var(--hair);border-radius:4px;padding:28px 24px;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s;}
+  .pcard:hover{transform:translateY(-4px);box-shadow:var(--shadow);}
+  .medallion{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:1.9rem;color:var(--kumkum);
+    background:radial-gradient(circle at 50% 35%,var(--parchment),var(--sandal));border:2px solid var(--brass);box-shadow:0 0 0 4px rgba(156,122,46,.14);position:relative;}
+  .medallion::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px dashed rgba(156,122,46,.4);}
+  .verified{display:inline-flex;align-items:center;gap:.35em;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--leaf);margin-top:.9rem;}
+  .verified::before{content:"✓";display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--leaf);color:var(--parchment);font-size:.6rem;}
+  .honor{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-text);font-weight:700;margin-top:.5rem;}
+  .pcard h3{font-size:1.4rem;margin:.15rem 0 0;}
+  .loc{font-size:.9rem;color:var(--ink-soft);margin-top:.25rem;}
+  .stat{display:flex;gap:1.4rem;margin:1rem 0;padding:.8rem 0;border-block:1px solid var(--hair);}
+  .stat div b{font-family:var(--display);font-size:1.2rem;display:block;line-height:1;}
+  .stat div small{font-size:.74rem;color:var(--ink-soft);letter-spacing:.02em;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.2rem;}
+  .tag{font-size:.74rem;font-weight:700;color:var(--brass-text);background:var(--sandal);border:1px solid var(--hair);border-radius:30px;padding:.28em .8em;}
+  .pcard .rate{display:flex;align-items:center;gap:.4rem;font-size:.88rem;color:var(--ink-soft);margin-bottom:1rem;}
+  .stars{color:var(--kumkum);letter-spacing:.08em;}
+  .pcard .btn{margin-top:auto;justify-content:center;}
+  .empty{color:var(--ink-soft);font-size:1.05rem;padding:2rem 0;}
+  footer{background:var(--ink);color:var(--sandal);padding:56px 0 30px;}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;}
+  footer h4{font-family:var(--display);font-size:1.2rem;color:var(--parchment);margin:0 0 1rem;}
+  footer a{display:block;color:rgba(236,220,180,.72);font-size:.92rem;padding:.28rem 0;transition:color .16s;}
+  footer a:hover{color:#fff;}
+  footer .brand{color:var(--parchment);margin-bottom:.8rem;}footer .brand .mark{box-shadow:none;}footer .brand b{color:var(--parchment);}
+  .foot-note{margin-top:36px;padding-top:20px;border-top:1px solid rgba(236,220,180,.18);font-size:.82rem;color:rgba(236,220,180,.55);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  @media(max-width:900px){nav.links{display:none;}.menu-btn{display:block;}.p-grid{grid-template-columns:repeat(2,1fr);}.foot-grid{grid-template-columns:1fr 1fr;}}
+  @media(max-width:600px){.p-grid{grid-template-columns:1fr;}}
+  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+    <nav class="links">
+      <a href="services.html">Ceremonies</a>
+      <a href="purohits.html" aria-current="page">Purohits</a>
+      <a href="epurohita.html#how">How it works</a>
+      <a href="purohit-login.html">Purohit login</a>
+    </nav>
+    <a href="services.html" class="btn btn-primary">Browse ceremonies</a>
+    <button class="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="phead">
+  <div class="wrap">
+    <span class="eyebrow"><span class="om">॥ श्री ॥</span> Verified &amp; hand-selected</span>
+    <h1>Meet our purohits</h1>
+    <p>Every purohit here is personally verified for their vidhi, lineage and experience. Filter by the language you'd like the ceremony performed in.</p>
+    <div class="filters" id="filters">
+      <span class="lbl">Language</span>
+      <button class="on" data-lang="all">All</button>
+      <button data-lang="Kannada">Kannada</button>
+      <button data-lang="Telugu">Telugu</button>
+      <button data-lang="Tamil">Tamil</button>
+      <button data-lang="Hindi">Hindi</button>
+      <button data-lang="Sanskrit">Sanskrit</button>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap"><div class="p-grid" id="pgrid"></div></div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑Purohita</b></a>
+        <p style="color:rgba(236,220,180,.7);font-size:.92rem;max-width:30ch;">Connecting families with verified purohits for authentic Vedic ceremonies across Karnataka and beyond.</p>
+      </div>
+      <div><h4>Ceremonies</h4><a href="services.html">Griha Pravesha</a><a href="services.html">Satyanarayana Puja</a><a href="services.html">Namakarana</a><a href="services.html">Vivaha</a></div>
+      <div><h4>Company</h4><a href="epurohita.html">Home</a><a href="purohits.html">Our purohits</a><a href="#">Contact</a></div>
+      <div><h4>Get in touch</h4><a href="tel:+919731799610">+91 97317 99610</a><a href="#">Bengaluru, Karnataka</a><a href="#">hello@epurohita.in</a></div>
+    </div>
+    <div class="foot-note"><span>© 2026 e‑Purohita. All rights reserved.</span><span>Made with reverence · Terms · Privacy</span></div>
+  </div>
+</footer>
+
+<script>
+const grid=document.getElementById('pgrid');
+let ALL=[]; // purohits loaded from the database
+
+function initials(name){return (name||'?').trim().charAt(0).toUpperCase();}
+function stars(r){const full=Math.round(r);return '★'.repeat(full)+'☆'.repeat(5-full);}
+
+function render(lang){
+  grid.innerHTML='';
+  const list = lang==='all' ? ALL : ALL.filter(p => (p.languages||[]).includes(lang));
+  if(!list.length){grid.innerHTML='<p class="empty">No purohits for that language yet — try another, or contact us and we\'ll arrange one.</p>';return;}
+  list.forEach(p=>{
+    const rateLine = p.rating
+      ? `<div class="rate"><span class="stars">${stars(p.rating)}</span> ${Number(p.rating).toFixed(1)} · ${p.reviews_count||0} reviews</div>`
+      : `<div class="rate"><span class="stars">★★★★★</span> New purohit</div>`;
+    const el=document.createElement('div');el.className='pcard';
+    el.innerHTML=`
+      <div class="medallion">${initials(p.name)}</div>
+      <div class="honor">${p.honorific||'Purohit'}</div>
+      <h3>${p.name}</h3>
+      <div class="loc">${p.location||''}</div>
+      <div class="verified">Verified purohit</div>
+      <div class="stat">
+        <div><b>${p.experience_years||'—'}</b><small>years</small></div>
+        <div><b>${(p.languages||[]).length}</b><small>languages</small></div>
+      </div>
+      <div class="tags">${(p.specializations||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      ${rateLine}
+      <a class="btn btn-primary" href="purohit-profile.html?slug=${encodeURIComponent(p.slug)}">View profile &amp; availability</a>`;
+    grid.appendChild(el);
+  });
+}
+
+async function load(){
+  grid.innerHTML='<p class="empty">Loading purohits…</p>';
+  const { data, error } = await db
+    .from('purohits')
+    .select('slug,name,honorific,location,languages,specializations,experience_years,rating,reviews_count')
+    .eq('is_active', true)
+    .order('name');
+  if(error){ grid.innerHTML='<p class="empty">Couldn\'t load purohits: '+error.message+'</p>'; console.error(error); return; }
+  ALL = data || [];
+  render('all');
+}
+load();
+document.querySelectorAll('#filters button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#filters button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');render(b.dataset.lang);
+  });
+});
+document.querySelector('.menu-btn').addEventListener('click',()=>{
+  const n=document.querySelector('nav.links');
+  n.style.cssText='display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--parchment);padding:16px 24px;gap:1rem;border-bottom:1px solid var(--hair);';
+});
+</script>
+</body>
+</html>
