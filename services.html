@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="translations.js"></script>
 <style>
   :root{
     --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
@@ -92,28 +93,36 @@
   <div class="wrap bar">
     <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
     <nav class="links">
-      <a href="services.html" aria-current="page">Ceremonies</a>
-      <a href="purohits.html">Purohits</a>
-      <a href="epurohita.html#how">How it works</a>
-      <a href="purohit-login.html">Purohit login</a>
+      <a href="services.html" aria-current="page" data-t="ceremonies">Ceremonies</a>
+      <a href="purohits.html" data-t="purohits">Purohits</a>
+      <a href="epurohita.html#how" data-t="how_it_works">How it works</a>
+      <a href="purohit-login.html" data-t="purohit_login">Purohit login</a>
+      <a href="family-login.html" id="familyLoginLink" data-t="sign_in">Sign in</a>
+      <a href="#" id="logoutLink" data-t="logout" hidden>Sign out</a>
     </nav>
-    <a href="purohits.html" class="btn btn-primary">Book a purohit</a>
+    <div style="display:flex;align-items:center;gap:.6rem;">
+      <select id="langSel" style="font-family:inherit;font-size:.85rem;background:transparent;border:1px solid var(--brass);border-radius:3px;padding:.35em .5em;cursor:pointer;color:var(--ink);">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+      <a href="purohits.html" class="btn btn-primary">Book a purohit</a>
+    </div>
     <button class="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>
   </div>
 </header>
 
 <div class="phead">
   <div class="wrap">
-    <span class="eyebrow"><span class="om">॥ श्री ॥</span> The ceremonies we arrange</span>
-    <h1>Rites for every threshold of life</h1>
-    <p>Each ceremony is performed to the vidhi of your tradition, by a purohit fluent in your language. Timings are set to muhurta, and every booking comes with a samagri list so nothing is missed on the day.</p>
+    <span class="eyebrow"><span class="om">॥ श्री ॥</span> <span data-t="services_eyebrow">The ceremonies we arrange</span></span>
+    <h1 data-t="services_title">Rites for every threshold of life</h1>
+    <p data-t="services_desc">Each ceremony is performed to the vidhi of your tradition, by a purohit fluent in your language. Timings are set to muhurta, and every booking comes with a samagri list so nothing is missed on the day.</p>
     <div class="filters" id="filters">
-      <button class="on" data-cat="all">All</button>
-      <button data-cat="home">Home &amp; property</button>
-      <button data-cat="milestone">Milestones</button>
-      <button data-cat="puja">Devotional pujas</button>
-      <button data-cat="homa">Homas</button>
-      <button data-cat="ancestral">Ancestral rites</button>
+      <button class="on" data-cat="all" data-t="filter_all">All</button>
+      <button data-cat="home" data-t="filter_home">Home &amp; property</button>
+      <button data-cat="milestone" data-t="filter_milestone">Milestones</button>
+      <button data-cat="puja" data-t="filter_puja">Devotional pujas</button>
+      <button data-cat="homa" data-t="filter_homa">Homas</button>
+      <button data-cat="ancestral" data-t="filter_ancestral">Ancestral rites</button>
     </div>
   </div>
 </div>
@@ -124,10 +133,10 @@
 
 <section class="help">
   <div class="wrap">
-    <span class="eyebrow" style="justify-content:center;"><span class="om">◆</span> Not sure which?</span>
-    <h2>Tell us the occasion, we'll guide the rest</h2>
-    <p>Whether it's a new home, a newborn, or a remembrance, we'll help you choose the right ceremony and the right muhurta for your family.</p>
-    <a href="purohits.html" class="btn btn-primary">Find a purohit</a>
+    <span class="eyebrow" style="justify-content:center;"><span class="om">◆</span> <span data-t="not_sure">Not sure which?</span></span>
+    <h2 data-t="tell_occasion">Tell us the occasion, we'll guide the rest</h2>
+    <p data-t="tell_occasion_desc">Whether it's a new home, a newborn, or a remembrance, we'll help you choose the right ceremony and the right muhurta for your family.</p>
+    <a href="purohits.html" class="btn btn-primary" data-t="find_purohit">Find a purohit</a>
   </div>
 </section>
 
@@ -136,17 +145,22 @@
     <div class="foot-grid">
       <div>
         <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑Purohita</b></a>
-        <p style="color:rgba(236,220,180,.7);font-size:.92rem;max-width:30ch;">Connecting families with verified purohits for authentic Vedic ceremonies across Karnataka and beyond.</p>
+        <p style="color:rgba(236,220,180,.7);font-size:.92rem;max-width:30ch;" data-t="footer_desc">Connecting families with verified purohits for authentic Vedic ceremonies across Karnataka and beyond.</p>
       </div>
-      <div><h4>Ceremonies</h4><a href="services.html">Griha Pravesha</a><a href="services.html">Satyanarayana Puja</a><a href="services.html">Namakarana</a><a href="services.html">Vivaha</a></div>
-      <div><h4>Company</h4><a href="epurohita.html">Home</a><a href="purohits.html">Our purohits</a><a href="#">Contact</a></div>
-      <div><h4>Get in touch</h4><a href="tel:+919731799610">+91 97317 99610</a><a href="#">Bengaluru, Karnataka</a><a href="#">hello@epurohita.in</a></div>
+      <div><h4 data-t="footer_ceremonies">Ceremonies</h4><a href="services.html">Griha Pravesha</a><a href="services.html">Satyanarayana Puja</a><a href="services.html">Namakarana</a><a href="services.html">Vivaha</a></div>
+      <div><h4 data-t="footer_company">Company</h4><a href="epurohita.html">Home</a><a href="purohits.html">Our purohits</a><a href="#">Contact</a></div>
+      <div><h4 data-t="footer_get_touch">Get in touch</h4><a href="tel:+919731799610">+91 97317 99610</a><a href="#">Bengaluru, Karnataka</a><a href="#">hello@epurohita.in</a></div>
     </div>
     <div class="foot-note"><span>© 2026 e‑Purohita. All rights reserved.</span><span>Made with reverence · Terms · Privacy</span></div>
   </div>
 </footer>
 
 <script>
+// Category labels use translation keys
+function getCategoryLabel(cat){
+  const map = {home:'filter_home', milestone:'filter_milestone', puja:'filter_puja', homa:'filter_homa', ancestral:'filter_ancestral'};
+  return t(map[cat]||cat);
+}
 const CATS={home:'Home & property',milestone:'Milestones',puja:'Devotional pujas',homa:'Homas',ancestral:'Ancestral rites'};
 const GLYPHS={'griha-pravesha':'🪔','bhoomi-puja':'🧱','vastu-shanti':'🧭','namakarana':'👶','annaprashana':'🍚','upanayana':'🧵','vivaha':'💍','seemantham':'🌸','satyanarayana':'🌕','lakshmi-puja':'🪷','ganapati-homa':'🐘','navagraha-homa':'✴️','mrityunjaya-homa':'🛡️','sudarshana-homa':'🌀','shraddha':'🌾','tarpana':'💧'};
 let SERVICES=[];
@@ -159,15 +173,15 @@ function render(filter){
     const items=SERVICES.filter(s=>s.cat===cat);
     if(!items.length) return;
     const grp=document.createElement('div'); grp.className='grp';
-    grp.innerHTML=`<div class="grp-h"><h2>${CATS[cat]}</h2><span class="line"></span></div>`;
+    grp.innerHTML=`<div class="grp-h"><h2>${getCategoryLabel(cat)}</h2><span class="line"></span></div>`;
     const grid=document.createElement('div'); grid.className='svc-grid';
     items.forEach(s=>{
       const el=document.createElement('div'); el.className='svc';
       el.innerHTML=`<div class="gl">${s.gl}</div><div class="body">
-        <h3>${s.t}</h3><div class="skt">${s.skt}</div>
-        <p>${s.d}</p>
-        <div class="meta"><span><b>Duration</b> · ${s.dur}</span><span><b>When</b> · ${s.when}</span><span class="price">from ${s.price}</span></div>
-        <a class="go" href="purohits.html">Find a purohit →</a>
+        <h3>${td(s.t)}</h3><div class="skt">${s.skt}</div>
+        <p>${td(s.d)}</p>
+        <div class="meta"><span><b>${t('duration')}</b> · ${s.dur}</span><span><b>${t('when')}</b> · ${td(s.when)}</span><span class="price">${t('price_from')} ${s.price}</span></div>
+        <a class="go" href="purohits.html">${t('find_purohit')}</a>
       </div>`;
       grid.appendChild(el);
     });
@@ -201,6 +215,46 @@ document.querySelector('.menu-btn').addEventListener('click',()=>{
   const n=document.querySelector('nav.links');
   n.style.cssText='display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--parchment);padding:16px 24px;gap:1rem;border-bottom:1px solid var(--hair);';
 });
+
+/* language switching */
+const langSel=document.getElementById('langSel');
+if(langSel){
+  langSel.value=localStorage.getItem('lang')||'en';
+  langSel.addEventListener('change',(e)=>{
+    localStorage.setItem('lang',e.target.value);
+    applyTranslations();
+    // Re-render current filter to apply data translations
+    const activeFilter = document.querySelector('#filters button.on');
+    if(activeFilter) render(activeFilter.dataset.cat);
+  });
+}
+function applyTranslations(){
+  document.querySelectorAll('[data-t]').forEach(el=>{
+    const key=el.dataset.t;
+    if(typeof t==='function') el.textContent=t(key);
+  });
+  document.querySelectorAll('[data-t-ph]').forEach(el=>{
+    const key=el.dataset.tPh;
+    if(typeof t==='function') el.placeholder=t(key);
+  });
+}
+applyTranslations();
+
+/* auth state */
+async function checkAuth(){
+  if(typeof db==='undefined') return;
+  const { data:{ session } }=await db.auth.getSession();
+  if(session){
+    document.getElementById('familyLoginLink').hidden=true;
+    document.getElementById('logoutLink').hidden=false;
+    document.getElementById('logoutLink').addEventListener('click',async(e)=>{
+      e.preventDefault();
+      await db.auth.signOut();
+      location.reload();
+    });
+  }
+}
+checkAuth();
 </script>
 </body>
 </html>

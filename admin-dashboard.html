@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard — e-Purohita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
+    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
+    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
+    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 18px 40px -28px rgba(42,26,16,.45);
+    --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
+  h1,h2{font-family:var(--display);font-weight:400;line-height:1.12;margin:0;}
+  a{color:inherit;text-decoration:none;}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 24px;}
+  header{border-bottom:1px solid var(--hair);background:rgba(246,237,214,.9);}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:70px;}
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
+  .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .brand em{color:var(--kumkum);font-style:normal;}
+  .btn{display:inline-flex;align-items:center;gap:.4em;font-family:var(--body);font-weight:700;font-size:.84rem;padding:.6em 1.2em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:.16s;}
+  .btn-primary{background:var(--kumkum);color:#F6EDD6;}
+  .btn-primary:hover{background:var(--kumkum-deep);}
+  .btn-small{padding:.4em .8em;font-size:.78rem;}
+  .btn-danger{background:#d4544f;color:#fff;}
+  .btn-danger:hover{background:#a63d3a;}
+  .dash-top{display:flex;align-items:center;justify-content:space-between;padding:34px 0;flex-wrap:wrap;gap:12px;}
+  .dash-top h1{font-size:2rem;}
+  .tabs{display:flex;gap:.5rem;margin:20px 0;border-bottom:2px solid var(--hair);}
+  .tab-btn{background:transparent;border:none;font-family:var(--display);font-size:1.1rem;padding:12px 20px;cursor:pointer;color:var(--ink-soft);border-bottom:3px solid transparent;transition:.16s;}
+  .tab-btn.on{color:var(--kumkum);border-bottom-color:var(--kumkum);}
+  .tab-content{display:none;}
+  .tab-content.on{display:block;}
+  .section{padding:26px 0;}
+  .section h2{font-size:1.5rem;margin-bottom:18px;}
+  .card{background:var(--parchment);border:1px solid var(--hair);border-radius:4px;padding:18px;margin-bottom:14px;}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+  .card-head h3{font-size:1.1rem;margin:0;}
+  .badge{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:.28em .7em;border-radius:20px;background:var(--sandal);color:var(--brass-text);}
+  .card-info{font-size:.92rem;color:var(--ink-soft);margin:.5rem 0;}
+  .card-info b{color:var(--ink);font-weight:700;}
+  .card-actions{display:flex;gap:.6rem;margin-top:12px;flex-wrap:wrap;}
+  .empty{color:var(--ink-soft);font-style:italic;padding:20px;text-align:center;}
+  .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center;}
+  .modal.on{display:flex;}
+  .modal-content{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;padding:32px;max-width:460px;width:90%;box-shadow:0 20px 50px rgba(0,0,0,.3);}
+  .modal-content h2{font-size:1.4rem;margin-bottom:.5rem;}
+  .modal-content p{color:var(--ink-soft);font-size:.92rem;margin:0 0 1.2rem;}
+  .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1rem;}
+  .field label{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);}
+  input{font-family:var(--body);font-size:.95rem;color:var(--ink);background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.65em .75em;width:100%;}
+  input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
+  .modal-actions{display:flex;gap:.8rem;margin-top:1.4rem;}
+  .modal-actions .btn{flex:1;justify-content:center;}
+  .msg{border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-bottom:1rem;}
+  .msg.err{background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+  .msg.ok{background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
+  .copy-area{background:var(--sandal);border:1px solid var(--brass);border-radius:3px;padding:.8rem;margin:1rem 0;font-size:.9rem;font-family:monospace;word-break:break-all;color:var(--ink);}
+  footer{border-top:1px solid var(--hair);margin-top:40px;padding:24px 0;color:var(--ink-soft);font-size:.85rem;text-align:center;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+    <button class="btn btn-danger" id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="dash-top">
+    <h1>Admin Dashboard</h1>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn on" data-tab="purohits">Purohit Applications</button>
+    <button class="tab-btn" data-tab="families">Registered Families</button>
+  </div>
+
+  <!-- Purohit Applications -->
+  <div class="tab-content on" id="tab-purohits">
+    <div class="section">
+      <h2>Pending Applications</h2>
+      <div id="appList"></div>
+    </div>
+  </div>
+
+  <!-- Families -->
+  <div class="tab-content" id="tab-families">
+    <div class="section">
+      <h2>Registered Families</h2>
+      <div id="famList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal" id="approveModal">
+  <div class="modal-content" style="max-width:560px;">
+    <h2>Approve Purohit</h2>
+    <p>Follow these two steps to approve this purohit:</p>
+    <ol style="color:var(--ink-soft);font-size:.92rem;margin:0 0 1.2rem 1.2rem;padding:0;line-height:1.7;">
+      <li>Open <a href="https://supabase.com/dashboard" target="_blank" style="color:var(--kumkum);font-weight:700;">Supabase Dashboard</a> → <b>Authentication → Users → Add user</b> → paste the email below, set a password, tick <b>Auto Confirm User</b>, and click <b>Create user</b>.</li>
+      <li>Click the newly created user → copy their <b>User UID</b> → paste it below and click <b>Approve</b>.</li>
+    </ol>
+    <div id="approveMsg"></div>
+    <div class="field">
+      <label for="appEmail">Email (copy this to Supabase)</label>
+      <input id="appEmail" type="email" readonly style="background:var(--sandal);cursor:copy;">
+    </div>
+    <div class="field">
+      <label for="appUserId">User UID (paste from Supabase)</label>
+      <input id="appUserId" type="text" placeholder="e.g. 8f4c6e2a-1234-...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="confirmApproveBtn">Approve</button>
+      <button class="btn" style="background:var(--sandal);color:var(--ink);" id="cancelApproveBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reusable Confirm Modal -->
+<div class="modal" id="confirmModal">
+  <div class="modal-content" style="max-width:420px;text-align:center;">
+    <div style="font-family:var(--sans-skt);color:var(--kumkum);font-size:2rem;line-height:1;margin-bottom:.4rem;">॥</div>
+    <h2 id="confirmTitle" style="text-align:center;">Are you sure?</h2>
+    <p id="confirmText" style="text-align:center;margin-bottom:1.5rem;">This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="confirmYesBtn" style="flex:1;justify-content:center;">Yes, proceed</button>
+      <button class="btn" style="background:var(--sandal);color:var(--ink);flex:1;justify-content:center;" id="confirmNoBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<footer>e‑Purohita</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+
+// Check auth
+if(!sessionStorage.getItem('adminLoggedIn')){
+  location.href='admin-login.html';
+}
+
+$('logoutBtn').addEventListener('click',()=>{
+  sessionStorage.removeItem('adminLoggedIn');
+  location.href='admin-login.html';
+});
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('on'));
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('on'));
+    btn.classList.add('on');
+    const tab=btn.dataset.tab;
+    $('tab-'+tab).classList.add('on');
+  });
+});
+
+// Load applications
+let APPS=[];
+async function loadApplications(){
+  const { data, error }=await db.from('purohit_applications')
+    .select('*').eq('status','pending').order('created_at');
+  if(error){ alert('Error loading apps: '+error.message); return; }
+  APPS=data||[];
+  renderApplications();
+}
+
+function renderApplications(){
+  const list=$('appList');
+  if(APPS.length===0){ list.innerHTML='<div class="empty">No pending applications</div>'; return; }
+  list.innerHTML=APPS.map((app,i)=>`<div class="card">
+    <div class="card-head">
+      <div><h3>${app.name}</h3><div class="badge">Pending</div></div>
+    </div>
+    <div class="card-info"><b>Email:</b> ${app.email}</div>
+    <div class="card-info"><b>Phone:</b> ${app.phone}</div>
+    <div class="card-info"><b>Location:</b> ${app.location||'—'}</div>
+    <div class="card-info"><b>Languages:</b> ${(app.languages||[]).join(', ')}</div>
+    <div class="card-info"><b>Experience:</b> ${app.experience_years||'—'} years</div>
+    <div class="card-info"><b>Ceremonies:</b> ${(app.specializations||[]).join(', ')}</div>
+    <div class="card-actions">
+      <button class="btn btn-primary" onclick="openApproveModal(${i})">Approve</button>
+      <button class="btn btn-danger" onclick="rejectApp(${i})">Reject</button>
+    </div>
+  </div>`).join('');
+}
+
+function openApproveModal(idx){
+  const app=APPS[idx];
+  $('appEmail').value=app.email;
+  $('appUserId').value='';
+  $('approveMsg').innerHTML='';
+  $('confirmApproveBtn').dataset.appIdx=idx;
+  $('confirmApproveBtn').disabled=false;
+  $('confirmApproveBtn').textContent='Approve';
+  $('approveModal').classList.add('on');
+  // Click-to-copy on email field
+  $('appEmail').onclick=()=>{
+    $('appEmail').select();
+    navigator.clipboard.writeText(app.email).then(()=>{
+      const orig=$('appEmail').style.background;
+      $('appEmail').style.background='var(--leaf-tint)';
+      setTimeout(()=>$('appEmail').style.background=orig,600);
+    }).catch(()=>{});
+  };
+}
+
+$('cancelApproveBtn').addEventListener('click',()=>$('approveModal').classList.remove('on'));
+
+$('confirmApproveBtn').addEventListener('click',async()=>{
+  const idx=$('confirmApproveBtn').dataset.appIdx;
+  const app=APPS[idx];
+  const userId=$('appUserId').value.trim();
+  const msgBox=$('approveMsg');
+  
+  // Validate UID format (rough check for UUID)
+  if(!userId){
+    msgBox.innerHTML='<div class="msg err">Please paste the User UID from Supabase.</div>';
+    return;
+  }
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)){
+    msgBox.innerHTML='<div class="msg err">That doesn\'t look like a valid User UID. It should look like: 8f4c6e2a-...</div>';
+    return;
+  }
+  
+  const btn=$('confirmApproveBtn');
+  btn.disabled=true;
+  btn.textContent='Approving...';
+  
+  try{
+    // 1. Create purohit row linked to the auth user
+    // Generate a slug from name
+    const slug = app.name.toLowerCase()
+      .replace(/[^a-z0-9\s-]/g,'')
+      .replace(/\s+/g,'-')
+      .replace(/-+/g,'-')
+      .replace(/^-|-$/g,'');
+    
+    const { error:purErr }=await db.from('purohits').insert({
+      user_id: userId,
+      slug: slug + '-' + userId.substring(0,6),  // add UID suffix to avoid slug clashes
+      name: app.name,
+      phone: app.phone,
+      location: app.location,
+      languages: app.languages,
+      experience_years: app.experience_years,
+      bio: app.bio || '',
+      specializations: app.specializations
+    });
+    if(purErr){
+      let friendly='Could not create purohit profile.';
+      if((purErr.message||'').includes('duplicate') || purErr.code==='23505'){
+        friendly='This User UID is already linked to another purohit, or a purohit with this name already exists.';
+      } else if((purErr.message||'').includes('foreign key') || purErr.code==='23503'){
+        friendly='This User UID does not exist in Authentication. Please double-check you copied it correctly.';
+      } else {
+        friendly='Error creating purohit: '+purErr.message;
+      }
+      throw new Error(friendly);
+    }
+    
+    // 2. Mark application as approved
+    const { error:updErr }=await db.from('purohit_applications')
+      .update({status:'approved'}).eq('id',app.id);
+    if(updErr) throw new Error('Approved, but could not update application status: '+updErr.message);
+    
+    msgBox.innerHTML=`<div class="msg ok">✓ Purohit approved and added! They can now sign in at the Purohit Login page with the email and the password you set in Supabase.</div>`;
+    
+    APPS.splice(idx,1);
+    btn.textContent='Done';
+    setTimeout(()=>{ renderApplications(); $('approveModal').classList.remove('on'); },2500);
+  } catch(err){
+    msgBox.innerHTML=`<div class="msg err">${err.message}</div>`;
+    btn.disabled=false;
+    btn.textContent='Approve';
+  }
+});
+
+async function rejectApp(idx){
+  const app=APPS[idx];
+  showConfirm({
+    title:'Reject application?',
+    text:`Are you sure you want to reject the application from ${app.name}? This cannot be undone.`,
+    yesLabel:'Yes, reject',
+    onYes: async ()=>{
+      const { error }=await db.from('purohit_applications').update({status:'rejected'}).eq('id',app.id);
+      if(error){ alert('Could not reject: '+error.message); return; }
+      APPS.splice(idx,1);
+      renderApplications();
+    }
+  });
+}
+
+// Reusable themed confirm modal
+function showConfirm({title, text, yesLabel='Yes, proceed', noLabel='Cancel', onYes}){
+  $('confirmTitle').textContent = title;
+  $('confirmText').textContent = text;
+  $('confirmYesBtn').textContent = yesLabel;
+  $('confirmNoBtn').textContent = noLabel;
+  $('confirmModal').classList.add('on');
+  
+  const closeModal = ()=>{
+    $('confirmModal').classList.remove('on');
+    $('confirmYesBtn').onclick = null;
+    $('confirmNoBtn').onclick = null;
+  };
+  
+  $('confirmYesBtn').onclick = ()=>{
+    closeModal();
+    if(typeof onYes === 'function') onYes();
+  };
+  $('confirmNoBtn').onclick = closeModal;
+}
+
+// Close confirm modal when clicking outside or pressing Escape
+$('confirmModal').addEventListener('click',(e)=>{
+  if(e.target.id==='confirmModal'){
+    $('confirmModal').classList.remove('on');
+  }
+});
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='Escape'){
+    $('confirmModal').classList.remove('on');
+    $('approveModal').classList.remove('on');
+  }
+});
+
+// Load families
+let FAMS=[];
+async function loadFamilies(){
+  const { data, error }=await db.from('family_profiles')
+    .select('id,name,phone,language_pref,created_at').order('created_at',{ascending:false});
+  if(error){ alert('Error: '+error.message); return; }
+  FAMS=data||[];
+  renderFamilies();
+}
+
+function renderFamilies(){
+  const list=$('famList');
+  if(FAMS.length===0){ list.innerHTML='<div class="empty">No registered families yet</div>'; return; }
+  list.innerHTML=FAMS.map(fam=>`<div class="card">
+    <div><h3>${fam.name}</h3></div>
+    <div class="card-info"><b>Phone:</b> ${fam.phone}</div>
+    <div class="card-info"><b>Language:</b> ${fam.language_pref==='kn'?'ಕನ್ನಡ':'English'}</div>
+    <div class="card-info"><b>Registered:</b> ${new Date(fam.created_at).toLocaleDateString()}</div>
+  </div>`).join('');
+}
+
+// Initial load
+loadApplications();
+loadFamilies();
+</script>
+</body>
+</html>

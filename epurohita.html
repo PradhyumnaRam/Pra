@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="translations.js"></script>
 <style>
   :root{
     --parchment:#F6EDD6;
@@ -242,12 +245,20 @@
   <div class="wrap bar">
     <a class="brand" href="#top"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
     <nav class="links">
-      <a href="services.html">Ceremonies</a>
-      <a href="purohits.html">Purohits</a>
-      <a href="#how">How it works</a>
-      <a href="purohit-login.html">Purohit login</a>
+      <a href="services.html" data-t="ceremonies">Ceremonies</a>
+      <a href="purohits.html" data-t="purohits">Purohits</a>
+      <a href="#how" data-t="how_it_works">How it works</a>
+      <a href="purohit-login.html" data-t="purohit_login">Purohit login</a>
+      <a href="family-login.html" id="familyLoginLink" data-t="sign_in">Sign in</a>
+      <a href="#" id="logoutLink" data-t="logout" hidden>Sign out</a>
     </nav>
-    <a href="purohits.html" class="btn btn-primary desktop-cta">Book a purohit</a>
+    <div style="display:flex;align-items:center;gap:.6rem;">
+      <select id="langSel" style="font-family:inherit;font-size:.85rem;background:transparent;border:1px solid var(--brass);border-radius:3px;padding:.35em .5em;cursor:pointer;color:var(--ink);">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+      <a href="purohits.html" class="btn btn-primary desktop-cta" data-t-book="book_a_purohit">Book a purohit</a>
+    </div>
     <button class="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -258,17 +269,17 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow"><span class="om">॥ श्री ॥</span> Vedic ceremonies, arranged with care</span>
-        <h1>The right purohit,<br>for the right <span class="red">muhurta</span>.</h1>
-        <p class="lede">Tell us the ceremony and your dates. We match a purohit fluent in your tradition and language, check the auspicious timing, and send the samagri list — so you can be present for the occasion, not the logistics.</p>
+        <span class="eyebrow"><span class="om">॥ श्री ॥</span> <span data-t="hero_eyebrow">Vedic ceremonies, arranged with care</span></span>
+        <h1><span data-t="hero_title_1">The right purohit,</span><br><span data-t="hero_title_2">for the right</span> <span class="red" data-t="hero_title_3">muhurta.</span></h1>
+        <p class="lede" data-t="hero_lede">Tell us the ceremony and your dates. We match a purohit fluent in your tradition and language, check the auspicious timing, and send the samagri list — so you can be present for the occasion, not the logistics.</p>
         <div class="hero-cta">
-          <a href="#ceremonies" class="btn btn-primary">Book a purohit</a>
-          <a href="#calendar" class="btn btn-ghost">I'm a purohit →</a>
+          <a href="#ceremonies" class="btn btn-primary" data-t="book_a_purohit">Book a purohit</a>
+          <a href="#calendar" class="btn btn-ghost" data-t="hero_im_purohit">I'm a purohit →</a>
         </div>
         <div class="trust">
-          <div><b>240+</b><small>verified purohits</small></div>
-          <div><b>18</b><small>sampradayas covered</small></div>
-          <div><b>9,000+</b><small>ceremonies performed</small></div>
+          <div><b>240+</b><small data-t="trust_verified">verified purohits</small></div>
+          <div><b>18</b><small data-t="trust_sampradaya">sampradayas covered</small></div>
+          <div><b>9,000+</b><small data-t="trust_ceremonies">ceremonies performed</small></div>
         </div>
       </div>
       <div class="mandala-wrap" aria-hidden="true">
@@ -307,9 +318,9 @@
   <section class="ceremonies" id="ceremonies">
     <div class="wrap">
       <div class="sec-head">
-        <span class="eyebrow"><span class="om">◆</span> What we arrange</span>
-        <h2>Ceremonies for every threshold of life</h2>
-        <p>From a newborn's first name to a housewarming to the rites for ancestors — matched to your family's tradition, in Kannada, Telugu, Tamil, Hindi or Sanskrit.</p>
+        <span class="eyebrow"><span class="om">◆</span> <span data-t="what_we_arrange">What we arrange</span></span>
+        <h2 data-t="ceremonies_life_threshold">Ceremonies for every threshold of life</h2>
+        <p data-t="ceremonies_desc">From a newborn's first name to a housewarming to the rites for ancestors — matched to your family's tradition, in Kannada, Telugu, Tamil, Hindi or Sanskrit.</p>
       </div>
       <div class="cere-grid" id="cereGrid"></div>
     </div>
@@ -319,14 +330,14 @@
   <section id="how">
     <div class="wrap">
       <div class="sec-head">
-        <span class="eyebrow"><span class="om">◆</span> Four steps</span>
-        <h2>From enquiry to the sacred fire</h2>
+        <span class="eyebrow"><span class="om">◆</span> <span data-t="four_steps">Four steps</span></span>
+        <h2 data-t="from_enquiry_to_fire">From enquiry to the sacred fire</h2>
       </div>
       <div class="steps">
-        <div class="step"><div class="n">01</div><h3>Tell us the occasion</h3><p>Pick a ceremony and share the dates you have in mind, along with your language and tradition.</p></div>
-        <div class="step"><div class="n">02</div><h3>We match &amp; check muhurta</h3><p>We find an available purohit fluent in your sampradaya and confirm the auspicious timing for your dates.</p></div>
-        <div class="step"><div class="n">03</div><h3>Confirm details</h3><p>The purohit shares the samagri list and the puja vidhi, and agrees the arrival time with you.</p></div>
-        <div class="step"><div class="n">04</div><h3>They arrive prepared</h3><p>Your purohit comes ready to begin. You focus on the family and the moment.</p></div>
+        <div class="step"><div class="n">01</div><h3 data-t="step1_title">Tell us the occasion</h3><p data-t="step1_desc">Pick a ceremony and share the dates you have in mind, along with your language and tradition.</p></div>
+        <div class="step"><div class="n">02</div><h3 data-t="step2_title">We match &amp; check muhurta</h3><p data-t="step2_desc">We find an available purohit fluent in your sampradaya and confirm the auspicious timing for your dates.</p></div>
+        <div class="step"><div class="n">03</div><h3 data-t="step3_title">Confirm details</h3><p data-t="step3_desc">The purohit shares the samagri list and the puja vidhi, and agrees the arrival time with you.</p></div>
+        <div class="step"><div class="n">04</div><h3 data-t="step4_title">They arrive prepared</h3><p data-t="step4_desc">Your purohit comes ready to begin. You focus on the family and the moment.</p></div>
       </div>
     </div>
   </section>
@@ -335,14 +346,14 @@
   <section class="cal-sec" id="calendar">
     <div class="wrap cal-layout">
       <div class="cal-copy">
-        <span class="eyebrow"><span class="om">॥</span> For purohits</span>
-        <h2 style="font-size:clamp(1.9rem,3.4vw,2.7rem);margin-top:.5rem;">Keep the days you're free.<br>Block the days you're away.</h2>
-        <p style="color:var(--ink-soft);margin-top:1rem;">Your availability is a panchanga you control. Tap a <b>morning</b> or <b>evening</b> slot to block it, or tap the date to block the whole day. Bookings appear in brass and can't be double-booked — so families only ever see the timings you can actually take.</p>
-        <a href="#" class="btn btn-primary">Register as a purohit</a>
+        <span class="eyebrow"><span class="om">॥</span> <span data-t="for_purohits">For purohits</span></span>
+        <h2 style="font-size:clamp(1.9rem,3.4vw,2.7rem);margin-top:.5rem;"><span data-t="keep_days_free">Keep the days you're free.</span><br><span data-t="block_days_away">Block the days you're away.</span></h2>
+        <p style="color:var(--ink-soft);margin-top:1rem;"><span data-t="purohit_intro">Your availability is a panchanga you control. Tap a morning or evening slot to block it, or tap the date to block the whole day. Bookings appear in brass and can't be double-booked — so families only ever see the timings you can actually take.</span></p>
+        <a href="purohit-register.html" class="btn btn-primary" data-t="register_as_purohit">Register as a purohit</a>
         <div class="legend">
-          <div class="row"><span class="chip open"></span> Open — families can request this slot</div>
-          <div class="row"><span class="chip blocked"></span> Blocked — you've marked yourself unavailable</div>
-          <div class="row"><span class="chip booked"></span> Booked — a confirmed ceremony</div>
+          <div class="row"><span class="chip open"></span> <span data-t="open_slot">Open — families can request this slot</span></div>
+          <div class="row"><span class="chip blocked"></span> <span data-t="blocked_slot">Blocked — you've marked yourself unavailable</span></div>
+          <div class="row"><span class="chip booked"></span> <span data-t="booked_slot">Booked — a confirmed ceremony</span></div>
         </div>
       </div>
 
@@ -359,8 +370,8 @@
         </div>
         <div class="grid" id="calGrid"></div>
         <div class="cal-foot">
-          <span>Free slots this month: <b id="freeCount">0</b></span>
-          <span>Confirmed ceremonies: <b id="bookCount">0</b></span>
+          <span><span data-t="free_slots_month">Free slots this month</span>: <b id="freeCount">0</b></span>
+          <span><span data-t="confirmed_ceremonies">Confirmed ceremonies</span>: <b id="bookCount">0</b></span>
         </div>
       </div>
     </div>
@@ -370,9 +381,9 @@
   <section class="join">
     <div class="wrap">
       <span class="eyebrow"><span class="om">॥ शुभम् ॥</span></span>
-      <h2>Bring your vidhi to more families</h2>
-      <p>Set your own timings, choose the ceremonies you perform, and let us handle the enquiries, scheduling and reminders. You keep every rupee of your dakshina.</p>
-      <a href="#" class="btn btn-primary">Register as a purohit</a>
+      <h2 data-t="bring_vidhi">Bring your vidhi to more families</h2>
+      <p data-t="join_desc">Set your own timings, choose the ceremonies you perform, and let us handle the enquiries, scheduling and reminders. You keep every rupee of your dakshina.</p>
+      <a href="purohit-register.html" class="btn btn-primary" data-t="register_as_purohit">Register as a purohit</a>
     </div>
   </section>
 
@@ -383,15 +394,15 @@
     <div class="foot-grid">
       <div>
         <a class="brand" href="#top"><span class="mark">ॐ</span><b>e‑Purohita</b></a>
-        <p style="color:rgba(236,220,180,.7);font-size:.92rem;max-width:30ch;">Connecting families with verified purohits for authentic Vedic ceremonies across Karnataka and beyond.</p>
+        <p style="color:rgba(236,220,180,.7);font-size:.92rem;max-width:30ch;" data-t="footer_desc">Connecting families with verified purohits for authentic Vedic ceremonies across Karnataka and beyond.</p>
       </div>
-      <div><h4>Ceremonies</h4><a href="#">Griha Pravesha</a><a href="#">Satyanarayana Puja</a><a href="#">Namakarana</a><a href="#">Vivaha</a></div>
-      <div><h4>Company</h4><a href="#">About us</a><a href="#">Our purohits</a><a href="#">Contact</a><a href="#">Blog</a></div>
-      <div><h4>Get in touch</h4><a href="tel:+919731799610">+91 97317 99610</a><a href="#">Bengaluru, Karnataka</a><a href="#">hello@epurohita.in</a></div>
+      <div><h4 data-t="footer_ceremonies">Ceremonies</h4><a href="#">Griha Pravesha</a><a href="#">Satyanarayana Puja</a><a href="#">Namakarana</a><a href="#">Vivaha</a></div>
+      <div><h4 data-t="footer_company">Company</h4><a href="#">About us</a><a href="#">Our purohits</a><a href="#">Contact</a><a href="#">Blog</a></div>
+      <div><h4 data-t="footer_get_touch">Get in touch</h4><a href="tel:+919731799610">+91 97317 99610</a><a href="#">Bengaluru, Karnataka</a><a href="#">hello@epurohita.in</a></div>
     </div>
     <div class="foot-note">
-      <span>© 2026 e‑Purohita. All rights reserved.</span>
-      <span>Made with reverence · Terms · Privacy</span>
+      <span>© 2026 e‑Purohita. <span data-t="footer_rights">All rights reserved.</span></span>
+      <span data-t="footer_made">Made with reverence · Terms · Privacy</span>
     </div>
   </div>
 </footer>
@@ -553,6 +564,43 @@ document.querySelector('.menu-btn').addEventListener('click',()=>{
   document.querySelector('nav.links').style.display='flex';
   document.querySelector('nav.links').style.cssText='display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--parchment);padding:16px 24px;gap:1rem;border-bottom:1px solid var(--hair);';
 });
+
+/* language switching */
+const langSel=document.getElementById('langSel');
+if(langSel){
+  langSel.value=localStorage.getItem('lang')||'en';
+  langSel.addEventListener('change',(e)=>{
+    localStorage.setItem('lang',e.target.value);
+    applyTranslations();
+  });
+}
+function applyTranslations(){
+  document.querySelectorAll('[data-t]').forEach(el=>{
+    const key=el.dataset.t;
+    if(typeof t==='function') el.textContent=t(key);
+  });
+  document.querySelectorAll('[data-t-ph]').forEach(el=>{
+    const key=el.dataset.tPh;
+    if(typeof t==='function') el.placeholder=t(key);
+  });
+}
+applyTranslations();
+
+/* auth state check */
+async function checkAuth(){
+  if(typeof db==='undefined') return;
+  const { data:{ session } }=await db.auth.getSession();
+  if(session){
+    document.getElementById('familyLoginLink').hidden=true;
+    document.getElementById('logoutLink').hidden=false;
+    document.getElementById('logoutLink').addEventListener('click',async(e)=>{
+      e.preventDefault();
+      await db.auth.signOut();
+      location.reload();
+    });
+  }
+}
+checkAuth();
 </script>
 </body>
 </html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up — e-Purohita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="translations.js"></script>
+<style>
+  :root{
+    --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
+    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
+    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
+    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 18px 40px -28px rgba(42,26,16,.45);
+    --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
+  h1,h2{font-family:var(--display);font-weight:400;line-height:1.14;margin:0;}
+  a{color:inherit;text-decoration:none;}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px;}
+  header{border-bottom:1px solid var(--hair);background:rgba(246,237,214,.9);}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:70px;}
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
+  .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .brand em{color:var(--kumkum);font-style:normal;}
+  .lang-sel{display:flex;align-items:center;gap:.5rem;font-size:.9rem;}
+  .lang-sel select{font-family:var(--body);font-size:.9rem;background:transparent;border:1px solid var(--brass);border-radius:3px;padding:.4em .6em;cursor:pointer;color:var(--ink);}
+  .lang-sel select:focus{outline:none;border-color:var(--kumkum);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-family:var(--body);font-weight:700;font-size:.92rem;padding:.7em 1.3em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:.16s;}
+  .btn-primary{background:var(--kumkum);color:#F6EDD6;}
+  .btn-primary:hover{background:var(--kumkum-deep);}
+  .btn-primary:disabled{background:var(--sandal-deep);color:var(--ink-soft);cursor:not-allowed;}
+  .btn-ghost{background:transparent;border-color:var(--brass);color:var(--ink);}
+  .btn-ghost:hover{background:var(--sandal);}
+  .login-wrap{max-width:410px;margin:64px auto;}
+  .login-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;box-shadow:var(--shadow);padding:36px 32px;}
+  .login-card .om{font-family:var(--sans-skt);color:var(--kumkum);font-size:1.7rem;text-align:center;display:block;}
+  .login-card h1{font-size:1.7rem;text-align:center;margin:.3rem 0 .2rem;}
+  .login-card p{text-align:center;color:var(--ink-soft);font-size:.92rem;margin:0 0 1.4rem;}
+  .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1rem;}
+  .field label{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);}
+  input{font-family:var(--body);font-size:.95rem;color:var(--ink);background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.65em .75em;width:100%;}
+  input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
+  input.err{border-color:var(--kumkum);background:#f6e0e0;}
+  .err-msg{display:none;font-size:.75rem;color:var(--kumkum);margin-top:.25rem;}
+  .err-msg.show{display:block;}
+  .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
+  .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+  .msg.ok{display:block;background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
+  .link-line{text-align:center;margin-top:1.2rem;font-size:.92rem;color:var(--ink-soft);}
+  .link-line a{color:var(--kumkum);font-weight:700;}
+  .link-line a:hover{text-decoration:underline;}
+  footer{border-top:1px solid var(--hair);margin-top:40px;padding:24px 0;color:var(--ink-soft);font-size:.85rem;text-align:center;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+    <div class="lang-sel">
+      <label for="langSel" style="margin:0;">🌐</label>
+      <select id="langSel">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <span class="om">॥ श्री ॥</span>
+    <h1 id="title">Sign up</h1>
+    <p id="desc">Create an account to book a purohit for your ceremonies.</p>
+    
+    <form id="form">
+      <div class="field">
+        <label for="name" id="lbl_name">Full name</label>
+        <input id="name" type="text" autocomplete="name">
+        <div class="err-msg" id="err_name"></div>
+      </div>
+      
+      <div class="field">
+        <label for="email" id="lbl_email">Email address</label>
+        <input id="email" type="email" autocomplete="username">
+        <div class="err-msg" id="err_email"></div>
+      </div>
+      
+      <div class="field">
+        <label for="phone" id="lbl_phone">Phone number (10 digits)</label>
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel">
+        <div class="err-msg" id="err_phone"></div>
+      </div>
+      
+      <div class="field">
+        <label for="password" id="lbl_password">Password</label>
+        <input id="password" type="password" autocomplete="new-password">
+        <div class="err-msg" id="err_password"></div>
+      </div>
+      
+      <div class="field">
+        <label for="password2" id="lbl_confirm">Confirm password</label>
+        <input id="password2" type="password" autocomplete="new-password">
+        <div class="err-msg" id="err_password2"></div>
+      </div>
+      
+      <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%;margin-top:.4rem;">Sign up</button>
+    </form>
+    
+    <div class="msg" id="msg"></div>
+    <div class="link-line">
+      <span id="haveAccount">Already have an account?</span>
+      <a href="family-login.html" id="loginLink">Sign in here</a>
+    </div>
+  </div>
+</div>
+
+<footer>e‑Purohita</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+
+// Translate UI
+function updateUI(){
+  $('title').textContent=t('family_register_title');
+  $('desc').textContent=t('family_register_desc');
+  $('lbl_name').textContent=t('family_full_name');
+  $('lbl_email').textContent=t('family_email');
+  $('lbl_phone').textContent=t('family_phone');
+  $('lbl_password').textContent=t('family_password');
+  $('lbl_confirm').textContent=t('family_confirm_password');
+  $('submitBtn').textContent=t('family_signup_btn');
+  $('haveAccount').textContent=t('family_have_account');
+  $('loginLink').textContent=t('family_login_link');
+}
+
+// Language selector
+$('langSel').value = localStorage.getItem('lang') || 'en';
+$('langSel').addEventListener('change',(e)=>{
+  localStorage.setItem('lang', e.target.value);
+  updateUI();
+});
+
+// Phone validation
+function isValidPhone(ph){
+  return /^\d{10}$/.test(ph.replace(/\D/g,''));
+}
+
+// Clear error for a field
+function clearErr(fieldId){
+  $(fieldId).classList.remove('err');
+  $('err_'+fieldId).classList.remove('show');
+}
+
+// Show error for a field
+function showErr(fieldId, msg){
+  $(fieldId).classList.add('err');
+  $('err_'+fieldId).textContent=msg;
+  $('err_'+fieldId).classList.add('show');
+}
+
+// Form submission
+$('form').addEventListener('submit',async(e)=>{
+  e.preventDefault();
+  
+  const name=$('name').value.trim();
+  const email=$('email').value.trim();
+  const phone=$('phone').value.trim();
+  const pw=$('password').value;
+  const pw2=$('password2').value;
+  
+  // Clear all errors
+  ['name','email','phone','password','password2'].forEach(clearErr);
+  
+  let hasErr=false;
+  if(!name){ showErr('name',t('err_name_required')); hasErr=true; }
+  if(!email){ showErr('email',t('err_email_required')); hasErr=true; }
+  if(!email.includes('@')){ showErr('email',t('err_invalid_email')); hasErr=true; }
+  if(!phone){ showErr('phone',t('err_phone_required')); hasErr=true; }
+  else if(!isValidPhone(phone)){ showErr('phone',t('err_invalid_phone')); hasErr=true; }
+  if(!pw){ showErr('password',t('err_password_required')); hasErr=true; }
+  if(pw!==pw2){ showErr('password2',t('err_password_mismatch')); hasErr=true; }
+  
+  if(hasErr) return;
+  
+  const btn=$('submitBtn');
+  btn.disabled=true;
+  btn.textContent=t('loading');
+  const msgBox=$('msg');
+  msgBox.className='msg';
+  
+  // Helper to map errors to friendly messages
+  function friendlyError(error){
+    if(!error) return t('err_signup_failed');
+    const msg = (error.message||'').toLowerCase();
+    if(msg.includes('already registered') || msg.includes('already exists') || msg.includes('user already') || error.code==='23505') return t('err_email_already_registered');
+    if(msg.includes('password') && msg.includes('6')) return t('err_password_too_short');
+    if(msg.includes('invalid email') || msg.includes('email')) return t('err_invalid_email');
+    if(msg.includes('network') || msg.includes('fetch')) return t('err_network');
+    if(msg.includes('rate limit')) return t('err_too_many_attempts');
+    return t('err_signup_failed');
+  }
+  
+  // 1. Create auth user
+  const { data, error:authErr }=await db.auth.signUp({ email, password:pw });
+  if(authErr){
+    msgBox.className='msg err';
+    msgBox.textContent=friendlyError(authErr);
+    btn.disabled=false; btn.textContent=t('family_signup_btn');
+    return;
+  }
+  
+  if(!data.user){
+    msgBox.className='msg err';
+    msgBox.textContent=t('err_signup_failed');
+    btn.disabled=false; btn.textContent=t('family_signup_btn');
+    return;
+  }
+  
+  // 2. Create family profile
+  const cleanPhone=phone.replace(/\D/g,'');
+  const { error:profErr }=await db.from('family_profiles').insert({
+    user_id:data.user.id, name, phone:cleanPhone, language_pref:localStorage.getItem('lang')||'en'
+  });
+  if(profErr){
+    msgBox.className='msg err';
+    msgBox.textContent=friendlyError(profErr);
+    btn.disabled=false; btn.textContent=t('family_signup_btn');
+    return;
+  }
+  
+  msgBox.className='msg ok';
+  msgBox.textContent=t('signup_success');
+  setTimeout(()=>location.href='family-login.html',2000);
+});
+
+updateUI();
+</script>
+</body>
+</html>

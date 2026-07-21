@@ -150,8 +150,11 @@
     </div>
 
     <div class="section">
-      <h2>My calendar</h2>
-      <p class="cal-hint">Tap a <b>morning</b> or <b>evening</b> slot to block it (you're unavailable). Tap a blocked slot to free it again. Accepted bookings show in brass and are locked.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+        <div><h2 style="margin:0;">My calendar</h2></div>
+        <button class="btn btn-primary btn-sm" id="editCalBtn">Edit calendar</button>
+      </div>
+      <p class="cal-hint" id="calHint" hidden>Tap a <b>morning</b> or <b>evening</b> slot to block it (you're unavailable). Tap a blocked slot to free it again. Accepted bookings show in brass and are locked.</p>
       <div class="panchanga">
         <div class="cal-top">
           <div class="m" id="calMonth">Month<span id="calSkt"></span></div>
@@ -166,6 +169,10 @@
           <span><span class="dot open"></span> Open</span>
           <span><span class="dot blk"></span> Blocked (tap to free)</span>
           <span><span class="dot bk"></span> Booked</span>
+        </div>
+        <div class="cal-foot" id="calFoot" hidden>
+          <button class="btn btn-primary" id="updateCalBtn" style="width:100%">Update calendar</button>
+          <div class="confirm" id="calConfirm" style="margin-top:.6rem;"></div>
         </div>
       </div>
     </div>
@@ -183,8 +190,10 @@ const PERIOD_LABEL={morning:'Morning',evening:'Evening'};
 let PUROHIT=null;
 const BLOCKS=new Set();   // "YYYY-MM-DD|morning"  — removable
 const BOOKED=new Set();   // "YYYY-MM-DD|morning"  — accepted bookings, locked
+const PENDING_CHANGES=new Map(); // track changes during edit mode: key -> 'add'|'remove'
 const today=new Date(); today.setHours(0,0,0,0);
 let viewY=today.getFullYear(), viewM=today.getMonth();
+let isEditMode=false;
 
 function pad(n){return String(n).padStart(2,'0');}
 function ds(y,m,d){return `${y}-${pad(m+1)}-${pad(d)}`;}
@@ -199,7 +208,17 @@ async function doLogin(){
   const email=$('email').value.trim(), password=$('password').value;
   $('loginErr').className='msg';
   const { data, error } = await db.auth.signInWithPassword({ email, password });
-  if(error){ $('loginErr').className='msg err'; $('loginErr').textContent=error.message; return; }
+  if(error){
+    $('loginErr').className='msg err';
+    const msg = (error.message||'').toLowerCase();
+    let friendly = 'Sign in failed. Please try again.';
+    if(msg.includes('invalid') || msg.includes('credentials')) friendly = 'Wrong email or password. Please try again.';
+    else if(msg.includes('email') && msg.includes('confirm')) friendly = 'Please confirm your email first.';
+    else if(msg.includes('network') || msg.includes('fetch')) friendly = 'Network error. Please check your connection.';
+    else if(msg.includes('rate limit')) friendly = 'Too many attempts. Please wait a few minutes and try again.';
+    $('loginErr').textContent=friendly;
+    return;
+  }
   $('loginView').hidden=true;
   await openDashboard(data.user);
 }
@@ -287,24 +306,40 @@ function slotBtn(dateStr,period,isPast){
   const b=document.createElement('button'); b.type='button';
   b.textContent=period==='morning'?'Morning':'Evening';
   b.className='slot'+(booked?' booked':blocked?' blocked':'');
-  if(!booked && !isPast){
+  if(isEditMode && !booked && !isPast){
     b.addEventListener('click',()=>toggleBlock(dateStr,period,blocked));
+  } else if(!isEditMode){
+    b.style.cursor='default';
   }
   return b;
 }
 async function toggleBlock(dateStr,period,isBlocked){
-  if(isBlocked){
-    const { error } = await db.from('availability_blocks').delete()
-      .eq('purohit_id',PUROHIT.id).eq('slot_date',dateStr).eq('slot_period',period);
-    if(error){ alert('Could not free slot: '+error.message); return; }
-    BLOCKS.delete(`${dateStr}|${period}`);
+  const key=`${dateStr}|${period}`;
+  if(isEditMode){
+    // In edit mode: track the change, don't sync yet
+    if(isBlocked){
+      BLOCKS.delete(key);
+      PENDING_CHANGES.set(key, 'remove');
+    } else {
+      BLOCKS.add(key);
+      PENDING_CHANGES.set(key, 'add');
+    }
+    renderCalendar();
   } else {
-    const { error } = await db.from('availability_blocks').insert({
-      purohit_id:PUROHIT.id, slot_date:dateStr, slot_period:period });
-    if(error){ alert('Could not block slot: '+error.message); return; }
-    BLOCKS.add(`${dateStr}|${period}`);
+    // Not in edit mode (shouldn't happen, but fallback to old behavior)
+    if(isBlocked){
+      const { error } = await db.from('availability_blocks').delete()
+        .eq('purohit_id',PUROHIT.id).eq('slot_date',dateStr).eq('slot_period',period);
+      if(error){ alert('Could not free slot: '+error.message); return; }
+      BLOCKS.delete(key);
+    } else {
+      const { error } = await db.from('availability_blocks').insert({
+        purohit_id:PUROHIT.id, slot_date:dateStr, slot_period:period });
+      if(error){ alert('Could not block slot: '+error.message); return; }
+      BLOCKS.add(key);
+    }
+    renderCalendar();
   }
-  renderCalendar();
 }
 function renderCalendar(){
   $('calMonth').childNodes[0].nodeValue=`${MONTHS[viewM]} ${viewY}`;
@@ -329,8 +364,67 @@ function renderCalendar(){
   }
 }
 
-// ---------- wire up ----------
-$('loginBtn').addEventListener('click',doLogin);
+// ---------- calendar edit mode ----------
+function enterEditMode(){
+  isEditMode=true;
+  PENDING_CHANGES.clear();
+  $('editCalBtn').textContent='Cancel';
+  $('editCalBtn').style.background='var(--sandal-deep)';
+  $('editCalBtn').style.color='var(--ink-soft)';
+  $('calHint').hidden=false;
+  $('calFoot').hidden=false;
+  $('calConfirm').textContent='';
+  renderCalendar();
+}
+function exitEditMode(){
+  isEditMode=false;
+  PENDING_CHANGES.clear();
+  $('editCalBtn').textContent='Edit calendar';
+  $('editCalBtn').style.background='';
+  $('editCalBtn').style.color='';
+  $('calHint').hidden=true;
+  $('calFoot').hidden=true;
+  renderCalendar();
+}
+async function updateCalendar(){
+  const btn=$('updateCalBtn');
+  btn.disabled=true;
+  btn.textContent='Updating…';
+  const confirm=$('calConfirm');
+  confirm.className='confirm';
+  confirm.textContent='Saving changes…';
+  
+  try{
+    for(const [key, action] of PENDING_CHANGES){
+      const [dateStr, period]=key.split('|');
+      if(action==='add'){
+        const { error }=await db.from('availability_blocks').insert({
+          purohit_id:PUROHIT.id, slot_date:dateStr, slot_period:period});
+        if(error) throw error;
+      } else if(action==='remove'){
+        const { error }=await db.from('availability_blocks').delete()
+          .eq('purohit_id',PUROHIT.id).eq('slot_date',dateStr).eq('slot_period',period);
+        if(error) throw error;
+      }
+    }
+    confirm.className='confirm';
+    confirm.textContent='✓ Calendar updated! Families will see your changes immediately.';
+    PENDING_CHANGES.clear();
+    btn.textContent='Update calendar';
+    btn.disabled=false;
+    setTimeout(()=>exitEditMode(), 2000);
+  } catch(err){
+    confirm.className='confirm err';
+    confirm.textContent='Error updating calendar: '+err.message;
+    btn.textContent='Update calendar';
+    btn.disabled=false;
+  }
+}
+$('editCalBtn').addEventListener('click',()=>{
+  if(isEditMode) exitEditMode();
+  else enterEditMode();
+});
+$('updateCalBtn').addEventListener('click',updateCalendar);
 $('password').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
 $('logoutBtn').addEventListener('click',doLogout);
 $('prevM').addEventListener('click',()=>{viewM--;if(viewM<0){viewM=11;viewY--;}renderCalendar();});
