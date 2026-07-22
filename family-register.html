@@ -50,6 +50,29 @@
   input.err{border-color:var(--kumkum);background:#f6e0e0;}
   .err-msg{display:none;font-size:.75rem;color:var(--kumkum);margin-top:.25rem;}
   .err-msg.show{display:block;}
+  .password-input-wrap{position:relative;}
+  .password-input-wrap input{padding-right:2.6rem;}
+  .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:1.1rem;padding:6px 8px;opacity:.6;transition:opacity .16s;line-height:1;}
+  .pw-toggle:hover{opacity:1;}
+  /* Password strength indicator */
+  .pw-strength{margin-top:.5rem;font-size:.8rem;}
+  .pw-strength-bar{display:flex;gap:3px;margin-bottom:.35rem;}
+  .pw-strength-bar span{flex:1;height:4px;background:var(--hair);border-radius:2px;transition:background .2s;}
+  .pw-strength-bar.s1 span:nth-child(1){background:#c74545;}
+  .pw-strength-bar.s2 span:nth-child(-n+2){background:#e0803a;}
+  .pw-strength-bar.s3 span:nth-child(-n+3){background:#c9a03d;}
+  .pw-strength-bar.s4 span:nth-child(-n+4){background:var(--leaf);}
+  .pw-strength-label{color:var(--ink-soft);font-weight:600;}
+  .pw-strength-label.s1{color:#c74545;}
+  .pw-strength-label.s2{color:#c66830;}
+  .pw-strength-label.s3{color:#a07f28;}
+  .pw-strength-label.s4{color:var(--leaf);}
+  .pw-checklist{margin:.35rem 0 0;padding:0;list-style:none;font-size:.75rem;color:var(--ink-soft);}
+  .pw-checklist li{margin:.15rem 0;display:flex;align-items:center;gap:.4em;}
+  .pw-checklist li::before{content:"○";color:var(--ink-soft);font-size:.9em;}
+  .pw-checklist li.ok::before{content:"✓";color:var(--leaf);font-weight:700;}
+  .pw-checklist li.ok{color:var(--leaf);}
+
   .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
   .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
   .msg.ok{display:block;background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
@@ -100,13 +123,29 @@
       
       <div class="field">
         <label for="password" id="lbl_password">Password</label>
-        <input id="password" type="password" autocomplete="new-password">
+        <div class="password-input-wrap">
+          <input id="password" type="password" autocomplete="new-password">
+          <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">👁</button>
+        </div>
+        <div class="pw-strength" id="pwStrength" hidden>
+          <div class="pw-strength-bar" id="pwStrengthBar"><span></span><span></span><span></span><span></span></div>
+          <div class="pw-strength-label" id="pwStrengthLabel">Password strength</div>
+          <ul class="pw-checklist" id="pwChecklist">
+            <li id="pwc_len">At least 8 characters</li>
+            <li id="pwc_case">Both upper and lowercase letters</li>
+            <li id="pwc_num">At least one number</li>
+            <li id="pwc_sym">At least one special character</li>
+          </ul>
+        </div>
         <div class="err-msg" id="err_password"></div>
       </div>
       
       <div class="field">
         <label for="password2" id="lbl_confirm">Confirm password</label>
-        <input id="password2" type="password" autocomplete="new-password">
+        <div class="password-input-wrap">
+          <input id="password2" type="password" autocomplete="new-password">
+          <button type="button" class="pw-toggle" data-target="password2" aria-label="Show password">👁</button>
+        </div>
         <div class="err-msg" id="err_password2"></div>
       </div>
       
@@ -144,7 +183,59 @@ function updateUI(){
 $('langSel').value = localStorage.getItem('lang') || 'en';
 $('langSel').addEventListener('change',(e)=>{
   localStorage.setItem('lang', e.target.value);
-  updateUI();
+  
+// Password toggle - eye icon
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const input=document.getElementById(btn.dataset.target);
+    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
+    else{ input.type='password'; btn.textContent='👁'; }
+  });
+});
+
+// Phone input - limit to 10 digits, numbers only
+document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>{
+  input.setAttribute('maxlength','10');
+  input.setAttribute('inputmode','numeric');
+  input.addEventListener('input',(e)=>{
+    e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
+  });
+});
+
+
+// Password strength checker
+function checkPasswordStrength(pw){
+  const has = {
+    len: pw.length >= 8,
+    case: /[a-z]/.test(pw) && /[A-Z]/.test(pw),
+    num: /[0-9]/.test(pw),
+    sym: /[^A-Za-z0-9]/.test(pw)
+  };
+  const score = Object.values(has).filter(Boolean).length;
+  return { score, has };
+}
+const pwInput = document.getElementById('password');
+if(pwInput){
+  pwInput.addEventListener('input', ()=>{
+    const pw = pwInput.value;
+    const strength = document.getElementById('pwStrength');
+    if(!pw){ strength.hidden = true; return; }
+    strength.hidden = false;
+    const { score, has } = checkPasswordStrength(pw);
+    const bar = document.getElementById('pwStrengthBar');
+    const label = document.getElementById('pwStrengthLabel');
+    bar.className = 'pw-strength-bar s' + score;
+    label.className = 'pw-strength-label s' + score;
+    const labels = ['Password strength', 'Weak', 'Fair', 'Good', 'Strong'];
+    label.textContent = labels[score] || 'Password strength';
+    document.getElementById('pwc_len').classList.toggle('ok', has.len);
+    document.getElementById('pwc_case').classList.toggle('ok', has.case);
+    document.getElementById('pwc_num').classList.toggle('ok', has.num);
+    document.getElementById('pwc_sym').classList.toggle('ok', has.sym);
+  });
+}
+
+updateUI();
 });
 
 // Phone validation
@@ -236,9 +327,63 @@ $('form').addEventListener('submit',async(e)=>{
   }
   
   msgBox.className='msg ok';
-  msgBox.textContent=t('signup_success');
-  setTimeout(()=>location.href='family-login.html',2000);
+  msgBox.textContent='✓ Account created! Sending verification code to your email…';
+  // Save email so verify page knows who this is for
+  sessionStorage.setItem('verifyEmail', email);
+  setTimeout(()=>location.href='verify-email.html', 1500);
 });
+
+
+// Password toggle - eye icon
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const input=document.getElementById(btn.dataset.target);
+    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
+    else{ input.type='password'; btn.textContent='👁'; }
+  });
+});
+
+// Phone input - limit to 10 digits, numbers only
+document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>{
+  input.setAttribute('maxlength','10');
+  input.setAttribute('inputmode','numeric');
+  input.addEventListener('input',(e)=>{
+    e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
+  });
+});
+
+
+// Password strength checker
+function checkPasswordStrength(pw){
+  const has = {
+    len: pw.length >= 8,
+    case: /[a-z]/.test(pw) && /[A-Z]/.test(pw),
+    num: /[0-9]/.test(pw),
+    sym: /[^A-Za-z0-9]/.test(pw)
+  };
+  const score = Object.values(has).filter(Boolean).length;
+  return { score, has };
+}
+const pwInput = document.getElementById('password');
+if(pwInput){
+  pwInput.addEventListener('input', ()=>{
+    const pw = pwInput.value;
+    const strength = document.getElementById('pwStrength');
+    if(!pw){ strength.hidden = true; return; }
+    strength.hidden = false;
+    const { score, has } = checkPasswordStrength(pw);
+    const bar = document.getElementById('pwStrengthBar');
+    const label = document.getElementById('pwStrengthLabel');
+    bar.className = 'pw-strength-bar s' + score;
+    label.className = 'pw-strength-label s' + score;
+    const labels = ['Password strength', 'Weak', 'Fair', 'Good', 'Strong'];
+    label.textContent = labels[score] || 'Password strength';
+    document.getElementById('pwc_len').classList.toggle('ok', has.len);
+    document.getElementById('pwc_case').classList.toggle('ok', has.case);
+    document.getElementById('pwc_num').classList.toggle('ok', has.num);
+    document.getElementById('pwc_sym').classList.toggle('ok', has.sym);
+  });
+}
 
 updateUI();
 </script>

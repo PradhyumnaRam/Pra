@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="translations.js"></script>
+<script src="nav.js"></script>
 <style>
   :root{
     --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
@@ -116,6 +117,25 @@
   .modal-selected{background:var(--sandal);border-left:3px solid var(--kumkum);padding:12px 16px;margin:0 0 1.4rem;text-align:left;border-radius:0 4px 4px 0;}
   .modal-selected .lbl{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-text);}
   .modal-selected .val{font-family:var(--display);font-size:1.1rem;color:var(--ink);margin-top:.2rem;}
+  /* Booking modal fields */
+  .bfield{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.9rem;}
+  .bfield label{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);}
+  .bfield .req{color:var(--kumkum);}
+  .bfield input,.bfield select,.bfield textarea{font-family:var(--body);font-size:.95rem;color:var(--ink);background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.6em .7em;width:100%;}
+  .bfield input:focus,.bfield select:focus,.bfield textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
+  .bfield textarea{resize:vertical;font-family:var(--body);}
+  .price-line{background:var(--leaf-tint);border:1px solid var(--leaf);border-radius:4px;padding:.7rem 1rem;}
+  .gps-btn{font-size:.9rem;}
+  .gps-status{margin-top:.5rem;font-size:.82rem;font-weight:600;padding:.5rem .7rem;border-radius:3px;}
+  .gps-status.ok{background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
+  .gps-status.err{background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+  .gps-status.info{background:var(--sandal);border:1px solid var(--brass);color:var(--brass-text);}
+  .gps-status a{color:inherit;font-weight:700;text-decoration:underline;}
+  .cash-notice{background:var(--sandal);border-left:3px solid var(--brass);padding:.8rem 1rem;margin-top:1rem;font-size:.88rem;color:var(--ink-soft);border-radius:0 4px 4px 0;}
+  .cash-notice b{color:var(--ink);}
+  .msg{border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;}
+  .msg.err{background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+  .msg.ok{background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
   footer{background:var(--ink);color:var(--sandal);padding:56px 0 30px;}
   .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;}
   footer h4{font-family:var(--display);font-size:1.2rem;color:var(--parchment);margin:0 0 1rem;}
@@ -125,6 +145,54 @@
   .foot-note{margin-top:36px;padding-top:20px;border-top:1px solid rgba(236,220,180,.18);font-size:.82rem;color:rgba(236,220,180,.55);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
   @media(max-width:900px){nav.links{display:none;}.menu-btn{display:block;}.cols{grid-template-columns:1fr;gap:34px;}.book{position:static;}.foot-grid{grid-template-columns:1fr 1fr;}}
   @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;}}
+
+  /* Mobile menu - proper toggle */
+  @media(max-width:900px){
+    nav.links.mobile-open{
+      display:flex !important;
+      position:fixed;
+      top:72px;
+      left:0;right:0;bottom:0;
+      flex-direction:column;
+      background:var(--parchment);
+      padding:24px;
+      gap:1rem;
+      border-top:1px solid var(--hair);
+      z-index:100;
+      overflow-y:auto;
+    }
+    nav.links.mobile-open a{
+      padding:14px 8px;
+      font-size:1.05rem;
+      border-bottom:1px solid var(--hair);
+    }
+    .menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+    .menu-btn.active span:nth-child(2){opacity:0;}
+    .menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+    .menu-btn span{transition:transform .2s, opacity .2s;}
+  }
+
+  /* Mobile calendar responsive */
+  @media(max-width:600px){
+    .cols{grid-template-columns:1fr !important;gap:26px !important;padding:24px 0 40px !important;}
+    .book{position:static !important;max-width:100%;}
+    .cell{min-height:64px;padding:3px;}
+    .date{font-size:.85rem;}
+    .slot{font-size:.56rem;padding:2px 1px;letter-spacing:0;}
+    .cell:nth-child(7n+1) .slot{font-size:.56rem;}
+    .book-top .m{font-size:1.05rem;}
+    .book-top .m span{font-size:.66rem;}
+    .dow span{font-size:.6rem;padding:6px 0;}
+    .book-foot{padding:12px 14px;}
+    .phero-grid{gap:16px;}
+    .medallion{width:88px;height:88px;font-size:2.2rem;}
+    .phero h1{font-size:1.6rem;}
+    .phero .sub{font-size:.9rem;gap:.3rem .8rem;}
+  }
+  @media(max-width:400px){
+    .cell{min-height:56px;}
+    .slot{font-size:.5rem;}
+  }
 </style>
 </head>
 <body>
@@ -221,6 +289,76 @@
   </div>
 </div>
 
+<!-- Booking modal - shown to logged-in families -->
+<div class="modal-overlay" id="bookingModal" role="dialog" aria-modal="true">
+  <div class="modal-card" style="max-width:520px;text-align:left;max-height:90vh;overflow-y:auto;">
+    <button class="modal-close" id="bookingCloseBtn" aria-label="Close">×</button>
+    <span class="om-big" style="text-align:center;display:block;">॥ श्री ॥</span>
+    <h2 id="bookingTitle" style="text-align:center;">Request a booking</h2>
+    <p style="text-align:center;color:var(--ink-soft);font-size:.95rem;margin-bottom:1.2rem;">
+      Selected slot: <b id="bookingSlotDisplay" style="color:var(--kumkum);">—</b>
+    </p>
+
+    <form id="bookingForm">
+      <div class="bfield">
+        <label for="bkName">Your name</label>
+        <input id="bkName" type="text" required>
+      </div>
+
+      <div class="bfield">
+        <label for="bkPhone">Phone / WhatsApp number</label>
+        <input id="bkPhone" type="tel" inputmode="numeric" maxlength="10" required>
+      </div>
+
+      <div class="bfield">
+        <label for="bkCeremony">Ceremony <span class="req">*</span></label>
+        <select id="bkCeremony" required>
+          <option value="">Select a ceremony…</option>
+        </select>
+      </div>
+
+      <div class="bfield price-line" id="bkPriceLine" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:var(--ink-soft);font-size:.9rem;">Indicative dakshina:</span>
+          <b style="color:var(--kumkum);font-size:1.2rem;" id="bkPriceValue">—</b>
+        </div>
+      </div>
+
+      <div class="bfield">
+        <label for="bkAddress">Address where the ceremony will be held <span class="req">*</span></label>
+        <textarea id="bkAddress" rows="2" required placeholder="House number, street, area…"></textarea>
+      </div>
+
+      <div class="bfield">
+        <label for="bkLandmark">Nearby landmark <span class="req">*</span></label>
+        <input id="bkLandmark" type="text" required placeholder="e.g. near ABC temple, opposite XYZ school">
+      </div>
+
+      <div class="bfield">
+        <button type="button" class="btn btn-ghost gps-btn" id="bkGpsBtn" style="width:100%;justify-content:center;">
+          📍 Use my current location
+        </button>
+        <div class="gps-status" id="bkGpsStatus" hidden></div>
+      </div>
+
+      <div class="bfield">
+        <label for="bkNotes">Anything the purohit should know (optional)</label>
+        <textarea id="bkNotes" rows="2" placeholder="Any special requests or details…"></textarea>
+      </div>
+
+      <div class="cash-notice">
+        💰 <b>Payment in cash</b> — Please pay the purohit directly on the day of the ceremony. e-Purohita does not handle payments.
+      </div>
+
+      <div class="modal-btns" style="margin-top:1.2rem;">
+        <button type="submit" class="btn btn-primary" id="bkSubmitBtn">Request booking</button>
+        <button type="button" class="btn btn-ghost" id="bkCancelBtn">Cancel</button>
+      </div>
+      <div class="msg" id="bkMsg" style="display:none;margin-top:.8rem;"></div>
+    </form>
+  </div>
+</div>
+
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -241,6 +379,9 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 const SKT_MONTHS=['माघ','फाल्गुन','चैत्र','वैशाख','ज्येष्ठ','आषाढ','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष'];
 
 let PUROHIT=null;
+let CEREMONIES=[];
+let FAMILY_PROFILE=null;
+let SELECTED_SLOT=null;  // {dateStr, period}
 const UNAVAIL=new Set();          // "YYYY-MM-DD|morning" style keys
 const today=new Date(); today.setHours(0,0,0,0);
 let viewY=today.getFullYear(), viewM=today.getMonth();
@@ -272,7 +413,43 @@ async function init(){
     .select('slot_date,slot_period').eq('purohit_id',p.id);
   (unav||[]).forEach(r=> UNAVAIL.add(`${r.slot_date}|${r.slot_period}`));
 
-  // 3. (Booking form removed - modal shown for sign-in required)
+  // 3. Load only ceremonies this purohit can perform
+  // purohit.specializations is an array of ceremony names
+  const purohitCeremonies = p.specializations || [];
+  const { data:cer } = await db.from('ceremonies')
+    .select('id,slug,name,base_price')
+    .eq('is_active', true)
+    .order('sort_order');
+  // Filter to only ceremonies the purohit specialises in
+  CEREMONIES = (cer || []).filter(c =>
+    purohitCeremonies.some(spec =>
+      spec.toLowerCase().includes(c.name.toLowerCase()) ||
+      c.name.toLowerCase().includes(spec.toLowerCase())
+    )
+  );
+  // If no match found (e.g. specializations not set), show all
+  if(CEREMONIES.length === 0) CEREMONIES = cer || [];
+  const cerSelect = document.getElementById('bkCeremony');
+  CEREMONIES.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = td(c.name);
+    o.dataset.enName = c.name;
+    o.dataset.price = c.base_price || 0;
+    cerSelect.appendChild(o);
+  });
+
+  // 4. If logged in as a family, load their profile to pre-fill the modal
+  const { data:{ session } } = await db.auth.getSession();
+  if(session){
+    const { data:profile } = await db.from('family_profiles')
+      .select('name,phone').eq('user_id', session.user.id).maybeSingle();
+    if(profile){
+      FAMILY_PROFILE = profile;
+      document.getElementById('bkName').value = profile.name || '';
+      document.getElementById('bkPhone').value = profile.phone || '';
+    }
+  }
 
   $('content').hidden=false;
   render();
@@ -307,8 +484,8 @@ function makeSlot(ds,period,label,isPast){
         showSigninModal(ds, period);
         return;
       }
-      // Logged in - for now just show a simple confirmation (booking flow to be built in phase 3)
-      alert(t('booking_coming_soon') || 'Booking flow will be enabled soon. You are logged in!');
+      // Logged in - show booking modal
+      showBookingModal(ds, period);
     });
   }
   return b;
@@ -360,15 +537,214 @@ document.getElementById('signinModal').addEventListener('click',(e)=>{
   if(e.target.id==='signinModal') closeSigninModal();
 });
 document.addEventListener('keydown',(e)=>{
-  if(e.key==='Escape') closeSigninModal();
+  if(e.key==='Escape'){
+    closeSigninModal();
+    closeBookingModal();
+  }
 });
+
+// ============ BOOKING MODAL ============
+function showBookingModal(dateStr, period){
+  SELECTED_SLOT = { dateStr, period };
+  const periodLbl = period==='morning'
+    ? (getCurrentLang()==='kn'?'ಬೆಳಿಗ್ಗೆ':'Morning')
+    : (getCurrentLang()==='kn'?'ಸಂಜೆ':'Evening');
+  document.getElementById('bookingSlotDisplay').textContent = `${periodLbl}, ${dateStr}`;
+  // Reset messages/status
+  document.getElementById('bkMsg').style.display = 'none';
+  document.getElementById('bkGpsStatus').hidden = true;
+  document.getElementById('bkPriceLine').hidden = true;
+  document.getElementById('bkCeremony').value = '';
+  document.getElementById('bkAddress').value = '';
+  document.getElementById('bkLandmark').value = '';
+  document.getElementById('bkNotes').value = '';
+  // Reset GPS
+  bookingGPS = { lat: null, lng: null };
+  // Re-populate name/phone from profile
+  if(FAMILY_PROFILE){
+    document.getElementById('bkName').value = FAMILY_PROFILE.name || '';
+    document.getElementById('bkPhone').value = FAMILY_PROFILE.phone || '';
+  }
+  document.getElementById('bookingModal').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeBookingModal(){
+  document.getElementById('bookingModal').classList.remove('on');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('bookingCloseBtn').addEventListener('click', closeBookingModal);
+document.getElementById('bkCancelBtn').addEventListener('click', closeBookingModal);
+document.getElementById('bookingModal').addEventListener('click',(e)=>{
+  if(e.target.id==='bookingModal') closeBookingModal();
+});
+
+// Show price when ceremony is selected
+document.getElementById('bkCeremony').addEventListener('change',(e)=>{
+  const price = parseInt(e.target.selectedOptions[0]?.dataset.price || 0);
+  const priceLine = document.getElementById('bkPriceLine');
+  if(price > 0){
+    document.getElementById('bkPriceValue').textContent = '₹' + price.toLocaleString('en-IN');
+    priceLine.hidden = false;
+  } else {
+    priceLine.hidden = true;
+  }
+});
+
+// Phone input limit
+document.getElementById('bkPhone').addEventListener('input',(e)=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
+});
+
+// --- GPS location capture ---
+let bookingGPS = { lat: null, lng: null };
+document.getElementById('bkGpsBtn').addEventListener('click',()=>{
+  const status = document.getElementById('bkGpsStatus');
+  if(!navigator.geolocation){
+    status.hidden = false;
+    status.className = 'gps-status err';
+    status.textContent = 'Your browser does not support location. Please type the address manually.';
+    return;
+  }
+  status.hidden = false;
+  status.className = 'gps-status info';
+  status.textContent = '📡 Fetching your location…';
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      bookingGPS.lat = pos.coords.latitude;
+      bookingGPS.lng = pos.coords.longitude;
+      const mapUrl = `https://www.google.com/maps?q=${bookingGPS.lat},${bookingGPS.lng}`;
+      status.className = 'gps-status ok';
+      status.innerHTML = `✓ Location captured. <a href="${mapUrl}" target="_blank">View on map</a>`;
+    },
+    (err) => {
+      status.className = 'gps-status err';
+      if(err.code === 1) status.textContent = 'Location permission denied. Please type the address manually or allow location access.';
+      else if(err.code === 2) status.textContent = 'Could not determine your location. Please try again or type the address manually.';
+      else if(err.code === 3) status.textContent = 'Location request timed out. Please try again.';
+      else status.textContent = 'Could not get your location. Please type the address manually.';
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+  );
+});
+
+// Submit booking
+document.getElementById('bookingForm').addEventListener('submit', async(e)=>{
+  e.preventDefault();
+  const msgBox = document.getElementById('bkMsg');
+  msgBox.style.display = 'none';
+  
+  const name = document.getElementById('bkName').value.trim();
+  const phone = document.getElementById('bkPhone').value.trim();
+  const ceremonyId = document.getElementById('bkCeremony').value;
+  const address = document.getElementById('bkAddress').value.trim();
+  const landmark = document.getElementById('bkLandmark').value.trim();
+  const notes = document.getElementById('bkNotes').value.trim();
+  
+  // Client-side validation
+  if(!name){ showBkErr('Please enter your name.'); return; }
+  if(!/^\d{10}$/.test(phone)){ showBkErr('Phone number must be exactly 10 digits.'); return; }
+  if(!ceremonyId){ showBkErr('Please select a ceremony.'); return; }
+  if(!address){ showBkErr('Please enter the address where the ceremony will be held.'); return; }
+  if(!landmark){ showBkErr('Please enter a nearby landmark.'); return; }
+  
+  const btn = document.getElementById('bkSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting…';
+  
+  // Capture price at booking time (so future price changes don't affect old bookings)
+  const priceOption = document.querySelector(`#bkCeremony option[value="${ceremonyId}"]`);
+  const bookingPrice = priceOption ? parseInt(priceOption.dataset.price || 0) || null : null;
+  
+  const payload = {
+    purohit_id: PUROHIT.id,
+    ceremony_id: ceremonyId,
+    slot_date: SELECTED_SLOT.dateStr,
+    slot_period: SELECTED_SLOT.period,
+    customer_name: name,
+    customer_phone: phone,
+    customer_address: address,
+    landmark: landmark,
+    notes: notes || null,
+    location_lat: bookingGPS.lat,
+    location_lng: bookingGPS.lng,
+    booking_price: bookingPrice,
+    status: 'requested'
+  };
+  
+  const { error } = await db.from('bookings').insert(payload);
+  
+  if(error){
+    let friendly = 'Could not submit booking. Please try again.';
+    if((error.message||'').toLowerCase().includes('duplicate') || error.code === '23505'){
+      friendly = 'This slot has just been booked by someone else. Please pick another slot.';
+    } else if((error.message||'').toLowerCase().includes('foreign key')){
+      friendly = 'Invalid selection. Please refresh and try again.';
+    }
+    msgBox.className = 'msg err';
+    msgBox.style.display = 'block';
+    msgBox.textContent = friendly;
+    btn.disabled = false;
+    btn.textContent = 'Request booking';
+    return;
+  }
+  
+  msgBox.className = 'msg ok';
+  msgBox.style.display = 'block';
+  msgBox.innerHTML = `✓ Booking requested! <b>${PUROHIT.name}</b> will confirm shortly. You can check the status on your <a href="my-bookings.html" style="color:var(--leaf);text-decoration:underline;font-weight:800;">My Bookings</a> page.`;
+  btn.textContent = 'Sent ✓';
+  
+  // Close after 3 seconds; reset submit button so form is ready for another booking
+  setTimeout(()=>{
+    closeBookingModal();
+    // Reset submit button for next booking
+    btn.disabled = false;
+    btn.textContent = 'Request booking';
+  }, 3000);
+});
+
+function showBkErr(text){
+  const msgBox = document.getElementById('bkMsg');
+  msgBox.className = 'msg err';
+  msgBox.style.display = 'block';
+  msgBox.textContent = text;
+}
 
 $('prevM').addEventListener('click',()=>{viewM--;if(viewM<0){viewM=11;viewY--;}render();});
 $('nextM').addEventListener('click',()=>{viewM++;if(viewM>11){viewM=0;viewY++;}render();});
-document.querySelector('.menu-btn').addEventListener('click',()=>{
-  const n=document.querySelector('nav.links');
-  n.style.cssText='display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--parchment);padding:16px 24px;gap:1rem;border-bottom:1px solid var(--hair);';
-});
+// --- Mobile menu toggle ---
+(function(){
+  const btn = document.querySelector('.menu-btn');
+  const nav = document.querySelector('nav.links');
+  if(!btn || !nav) return;
+
+  function openMenu(){
+    nav.classList.add('mobile-open');
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded','true');
+    document.body.style.overflow='hidden';
+  }
+  function closeMenu(){
+    nav.classList.remove('mobile-open');
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded','false');
+    document.body.style.overflow='';
+  }
+  btn.addEventListener('click',(e)=>{
+    e.stopPropagation();
+    if(nav.classList.contains('mobile-open')) closeMenu();
+    else openMenu();
+  });
+  // Close when clicking a nav link
+  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+  // Close when clicking outside
+  document.addEventListener('click',(e)=>{
+    if(nav.classList.contains('mobile-open') && !nav.contains(e.target) && !btn.contains(e.target)) closeMenu();
+  });
+  // Close on Escape
+  document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeMenu(); });
+})();
 
 const langSel=document.getElementById('langSel');
 if(langSel){

@@ -48,12 +48,23 @@
   .cer-check label{margin:0;text-transform:none;letter-spacing:normal;font-weight:500;font-size:.92rem;cursor:pointer;flex:1;}
   .cer-actions{display:flex;gap:.6rem;margin-bottom:1rem;}
   .cer-actions button{font-size:.85rem;padding:.5em .9em;flex:1;}
+  /* Language pills */
+  .lang-grid{display:flex;flex-wrap:wrap;gap:.5rem;}
+  .lang-pill{display:inline-flex;align-items:center;gap:.35em;font-size:.9rem;font-weight:600;color:var(--ink);background:var(--parchment);border:1px solid var(--hair);border-radius:30px;padding:.5em 1em;cursor:pointer;transition:.16s;user-select:none;}
+  .lang-pill:hover{border-color:var(--brass);background:var(--sandal);}
+  .lang-pill.on{background:var(--kumkum);border-color:var(--kumkum);color:#F6EDD6;}
+  .lang-pill .tick{display:none;}
+  .lang-pill.on .tick{display:inline;}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-family:var(--body);font-weight:700;font-size:.92rem;padding:.7em 1.3em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:.16s;}
   .btn-primary{background:var(--kumkum);color:#F6EDD6;}
   .btn-primary:hover{background:var(--kumkum-deep);}
   .btn-primary:disabled{background:var(--sandal-deep);color:var(--ink-soft);cursor:not-allowed;}
   .btn-ghost{background:transparent;border-color:var(--brass);color:var(--ink);}
   .btn-ghost:hover{background:var(--sandal);}
+  .password-input-wrap{position:relative;}
+  .password-input-wrap input{padding-right:2.6rem;}
+  .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:1.1rem;padding:6px 8px;opacity:.6;transition:opacity .16s;line-height:1;}
+  .pw-toggle:hover{opacity:1;}
   .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
   .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
   .msg.ok{display:block;background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
@@ -103,14 +114,8 @@
     </div>
     
     <div class="field">
-      <label for="languages" id="lbl_languages">Languages you perform in</label>
-      <select id="languages" multiple style="height:80px;">
-        <option value="Tamil">Tamil</option>
-        <option value="Kannada">Kannada</option>
-        <option value="Telugu">Telugu</option>
-        <option value="Hindi">Hindi</option>
-        <option value="Sanskrit">Sanskrit</option>
-      </select>
+      <label id="lbl_languages">Languages you perform in</label>
+      <div class="lang-grid" id="langGrid"></div>
     </div>
     
     <div class="field">
@@ -178,7 +183,7 @@ function renderCeremonies(){
     lbl.textContent=CEREMONY_NAMES[slug]||slug;
     wrapper.appendChild(cb);
     wrapper.appendChild(lbl);
-    wrapper.addEventListener('click',()=>cb.checked=!cb.checked);
+    // (Removed manual toggle - clicking the label already toggles the checkbox natively)
     grid.appendChild(wrapper);
   });
 }
@@ -210,7 +215,7 @@ $('form').addEventListener('submit',async(e)=>{
   const name=$('name').value.trim();
   const phone=$('phone').value.trim();
   const location=$('location').value.trim();
-  const langs=Array.from($('languages').selectedOptions).map(o=>o.value);
+  const langs=Array.from(document.querySelectorAll('.lang-pill.on')).map(p=>p.dataset.value);
   const exp=$('experience').value ? parseInt($('experience').value) : null;
   const bio=$('bio').value.trim();
   const cers=Array.from(document.querySelectorAll('#cerGrid input:checked')).map(cb=>CEREMONY_NAMES[cb.value]);
@@ -224,6 +229,7 @@ $('form').addEventListener('submit',async(e)=>{
   if(!name) err=t('err_name_required');
   if(!phone) err=t('err_phone_required');
   else if(!isValidPhone(phone)) err=t('err_invalid_phone');
+  if(langs.length===0) err='Please select at least one language';
   if(cers.length===0) err=t('err_select_ceremony');
   
   if(err){
@@ -262,7 +268,40 @@ $('form').addEventListener('submit',async(e)=>{
   $('form').style.display='none';
 });
 
+
+// Password toggle - eye icon
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const input=document.getElementById(btn.dataset.target);
+    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
+    else{ input.type='password'; btn.textContent='👁'; }
+  });
+});
+
+// Phone input - limit to 10 digits, numbers only
+document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>{
+  input.setAttribute('maxlength','10');
+  input.setAttribute('inputmode','numeric');
+  input.addEventListener('input',(e)=>{
+    e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
+  });
+});
+
 renderCeremonies();
+// Render language pills
+const LANGUAGES=['Kannada','Tamil','Telugu','Hindi','Sanskrit','Marathi','Malayalam','English'];
+function renderLanguages(){
+  const grid=$('langGrid');grid.innerHTML='';
+  LANGUAGES.forEach(lang=>{
+    const p=document.createElement('div');
+    p.className='lang-pill';
+    p.dataset.value=lang;
+    p.innerHTML=`<span class="tick">✓</span> ${lang}`;
+    p.addEventListener('click',()=>p.classList.toggle('on'));
+    grid.appendChild(p);
+  });
+}
+renderLanguages();
 updateUI();
 </script>
 </body>

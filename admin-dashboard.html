@@ -51,6 +51,28 @@
   .card-info b{color:var(--ink);font-weight:700;}
   .card-actions{display:flex;gap:.6rem;margin-top:12px;flex-wrap:wrap;}
   .empty{color:var(--ink-soft);font-style:italic;padding:20px;text-align:center;}
+  /* Bookings tab */
+  .bk-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px 0 20px;border-bottom:1px solid var(--hair);margin-bottom:20px;}
+  .bk-filter-group{display:flex;flex-direction:column;gap:4px;}
+  .bk-filter-group label{font-size:.73rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--brass-text);}
+  .bk-filter-group select,.bk-filter-group input{font-family:var(--body);font-size:.88rem;color:var(--ink);background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.5em .7em;}
+  .bk-summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;}
+  .bk-chip{font-size:.78rem;font-weight:700;padding:.35em .8em;border-radius:30px;border:1px solid var(--hair);color:var(--ink-soft);}
+  .bk-chip b{color:var(--ink);}
+  .bk-card{background:var(--parchment);border:1px solid var(--hair);border-radius:5px;padding:16px 18px;margin-bottom:12px;}
+  .bk-card-top{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:10px;}
+  .bk-card-title{font-family:var(--display);font-size:1.05rem;}
+  .bk-card-sub{font-size:.85rem;color:var(--ink-soft);margin-top:2px;}
+  .bk-badge{font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:.3em .7em;border-radius:30px;white-space:nowrap;}
+  .bk-badge.requested{background:var(--sandal);color:var(--brass-text);border:1px solid var(--brass);}
+  .bk-badge.accepted{background:var(--leaf-tint);color:var(--leaf);border:1px solid var(--leaf);}
+  .bk-badge.completed{background:#e8f4e8;color:#2a6b2a;border:1px solid #2a6b2a;}
+  .bk-badge.declined{background:#f6e0e0;color:var(--kumkum-deep);border:1px solid var(--kumkum);}
+  .bk-badge.cancelled{background:#eee;color:#555;border:1px solid #ccc;}
+  .bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;}
+  .bk-row{display:flex;gap:6px;font-size:.85rem;color:var(--ink-soft);}
+  .bk-lbl{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-text);min-width:88px;flex-shrink:0;padding-top:.1rem;}
+  @media(max-width:600px){.bk-grid{grid-template-columns:1fr;}.bk-filters{flex-direction:column;}}
   .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center;}
   .modal.on{display:flex;}
   .modal-content{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;padding:32px;max-width:460px;width:90%;box-shadow:0 20px 50px rgba(0,0,0,.3);}
@@ -85,6 +107,7 @@
   <div class="tabs">
     <button class="tab-btn on" data-tab="purohits">Purohit Applications</button>
     <button class="tab-btn" data-tab="families">Registered Families</button>
+    <button class="tab-btn" data-tab="bookings">All Bookings</button>
   </div>
 
   <!-- Purohit Applications -->
@@ -100,6 +123,40 @@
     <div class="section">
       <h2>Registered Families</h2>
       <div id="famList"></div>
+    </div>
+  </div>
+
+  <!-- All Bookings -->
+  <div class="tab-content" id="tab-bookings">
+    <div class="section">
+      <h2>All Bookings</h2>
+
+      <!-- Filters -->
+      <div class="bk-filters">
+        <div class="bk-filter-group">
+          <label for="bkFilterStatus">Status</label>
+          <select id="bkFilterStatus">
+            <option value="all">All statuses</option>
+            <option value="requested">Requested</option>
+            <option value="accepted">Accepted</option>
+            <option value="completed">Completed</option>
+            <option value="declined">Declined</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="bk-filter-group">
+          <label for="bkFilterFrom">From date</label>
+          <input type="date" id="bkFilterFrom">
+        </div>
+        <div class="bk-filter-group">
+          <label for="bkFilterTo">To date</label>
+          <input type="date" id="bkFilterTo">
+        </div>
+        <button class="btn btn-ghost btn-sm" id="bkFilterReset">Reset</button>
+      </div>
+
+      <div class="bk-summary" id="bkSummary"></div>
+      <div id="bkList"><p class="empty">Loading bookings…</p></div>
     </div>
   </div>
 </div>
@@ -165,6 +222,8 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
     btn.classList.add('on');
     const tab=btn.dataset.tab;
     $('tab-'+tab).classList.add('on');
+    // Lazy-load bookings when tab is first opened
+    if(tab === 'bookings' && !BOOKINGS_LOADED) loadAllBookings();
   });
 });
 
@@ -362,6 +421,98 @@ function renderFamilies(){
 // Initial load
 loadApplications();
 loadFamilies();
+
+// ============ BOOKINGS TAB ============
+let ALL_BOOKINGS = [];
+let BOOKINGS_LOADED = false;
+
+async function loadAllBookings(){
+  $('bkList').innerHTML = '<p class="empty">Loading bookings…</p>';
+  const { data, error } = await db.from('bookings')
+    .select(`
+      id, slot_date, slot_period, status, customer_name, customer_phone,
+      customer_address, landmark, notes, booking_price, created_at,
+      cancelled_by, cancelled_at, completed_at,
+      purohits (name, phone),
+      ceremonies (name)
+    `)
+    .order('slot_date', { ascending: false });
+
+  if(error){
+    $('bkList').innerHTML = '<p class="empty">Could not load bookings: ' + error.message + '</p>';
+    return;
+  }
+  ALL_BOOKINGS = data || [];
+  BOOKINGS_LOADED = true;
+  renderAllBookings();
+}
+
+function renderAllBookings(){
+  const statusFilter = $('bkFilterStatus').value;
+  const fromDate    = $('bkFilterFrom').value;
+  const toDate      = $('bkFilterTo').value;
+
+  let filtered = ALL_BOOKINGS;
+  if(statusFilter !== 'all') filtered = filtered.filter(b => b.status === statusFilter);
+  if(fromDate) filtered = filtered.filter(b => b.slot_date >= fromDate);
+  if(toDate)   filtered = filtered.filter(b => b.slot_date <= toDate);
+
+  // Summary chips
+  const counts = {};
+  ['requested','accepted','completed','declined','cancelled'].forEach(s => {
+    counts[s] = ALL_BOOKINGS.filter(b => b.status === s).length;
+  });
+  $('bkSummary').innerHTML = Object.entries(counts)
+    .map(([s,n]) => `<div class="bk-chip"><b>${n}</b> ${s}</div>`)
+    .join('');
+
+  if(!filtered.length){
+    $('bkList').innerHTML = '<p class="empty">No bookings match the current filters.</p>';
+    return;
+  }
+
+  const statusLabels = {
+    requested:'Requested', accepted:'Accepted', completed:'Completed',
+    declined:'Declined', cancelled:'Cancelled'
+  };
+
+  $('bkList').innerHTML = filtered.map(b => {
+    const purohit  = b.purohits   || {};
+    const ceremony = b.ceremonies || {};
+    const period   = b.slot_period === 'morning' ? 'Morning' : 'Evening';
+    const price    = b.booking_price ? `₹${Number(b.booking_price).toLocaleString('en-IN')}` : '—';
+    const cancelNote = b.cancelled_by ? ` (by ${b.cancelled_by})` : '';
+
+    return `<div class="bk-card">
+      <div class="bk-card-top">
+        <div>
+          <div class="bk-card-title">${ceremony.name || 'Ceremony'}</div>
+          <div class="bk-card-sub">${period}, ${b.slot_date} · ${price}</div>
+        </div>
+        <span class="bk-badge ${b.status}">${statusLabels[b.status]||b.status}${cancelNote}</span>
+      </div>
+      <div class="bk-grid">
+        <div class="bk-row"><span class="bk-lbl">Purohit</span><span>${purohit.name||'—'}</span></div>
+        <div class="bk-row"><span class="bk-lbl">Family</span><span>${b.customer_name||'—'}</span></div>
+        <div class="bk-row"><span class="bk-lbl">Phone</span><span>${b.customer_phone||'—'}</span></div>
+        <div class="bk-row"><span class="bk-lbl">Booked on</span><span>${new Date(b.created_at).toLocaleDateString('en-IN')}</span></div>
+        <div class="bk-row" style="grid-column:1/-1"><span class="bk-lbl">Address</span><span>${b.customer_address||'—'}${b.landmark ? ` · near ${b.landmark}` : ''}</span></div>
+        ${b.notes ? `<div class="bk-row" style="grid-column:1/-1"><span class="bk-lbl">Notes</span><span>${b.notes}</span></div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Filter event listeners
+$('bkFilterStatus').addEventListener('change', renderAllBookings);
+$('bkFilterFrom').addEventListener('change', renderAllBookings);
+$('bkFilterTo').addEventListener('change', renderAllBookings);
+$('bkFilterReset').addEventListener('click', () => {
+  $('bkFilterStatus').value = 'all';
+  $('bkFilterFrom').value   = '';
+  $('bkFilterTo').value     = '';
+  renderAllBookings();
+});
 </script>
 </body>
 </html>

@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="translations.js"></script>
 <style>
   :root{
     --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
@@ -48,6 +49,11 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
   .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
   .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+  /* Password toggle */
+  .password-input-wrap{position:relative;}
+  .password-input-wrap input{padding-right:2.6rem;}
+  .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:1.1rem;padding:6px 8px;opacity:.6;transition:opacity .16s;line-height:1;}
+  .pw-toggle:hover{opacity:1;}
 
   /* dashboard */
   .dash-top{display:flex;align-items:center;justify-content:space-between;padding:34px 0 8px;flex-wrap:wrap;gap:12px;}
@@ -57,6 +63,14 @@
   .section > h2{font-size:1.5rem;margin-bottom:2px;}
   .section > .lead{color:var(--ink-soft);font-size:.94rem;margin:0 0 18px;}
   .empty{color:var(--ink-soft);font-style:italic;padding:10px 0;}
+  /* Notification banners */
+  .notif-banner{display:flex;align-items:center;gap:.7rem;padding:13px 16px;border-radius:4px;font-size:.92rem;font-weight:600;margin:16px 0 0;animation:slideDown .3s ease;}
+  @keyframes slideDown{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+  .notif-amber{background:#FEF3C7;border:1px solid #D97706;color:#92400E;}
+  .notif-green{background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
+  .notif-icon{font-size:1.1rem;flex-shrink:0;}
+  .notif-dismiss{margin-left:auto;background:none;border:none;cursor:pointer;font-size:1rem;opacity:.6;padding:2px 6px;border-radius:3px;flex-shrink:0;}
+  .notif-dismiss:hover{opacity:1;background:rgba(0,0,0,.08);}
 
   .req-card{background:var(--parchment);border:1px solid var(--hair);border-left:4px solid var(--brass);border-radius:4px;padding:16px 18px;margin-bottom:12px;}
   .req-card.st-requested{border-left-color:var(--kumkum);}
@@ -69,6 +83,17 @@
   .badge.accepted{background:var(--leaf-tint);color:var(--leaf);}
   .badge.declined{background:#e9e3d6;color:#8a7d67;}
   .req-card .who{margin:.6rem 0 0;font-size:.92rem;color:var(--ink-soft);}
+  .detail-grid{margin:.7rem 0 0;display:flex;flex-direction:column;gap:.4rem;}
+  .detail-row{display:flex;gap:.5rem;font-size:.88rem;color:var(--ink-soft);}
+  .detail-lbl{font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-text);min-width:82px;flex-shrink:0;padding-top:.1rem;}
+  .contact-wrap{display:flex;gap:.5rem;flex-wrap:wrap;}
+  .contact-chip{display:inline-flex;align-items:center;gap:.3em;font-size:.8rem;font-weight:700;padding:.35em .8em;border-radius:30px;border:1px solid var(--hair);color:var(--ink);text-decoration:none;}
+  .contact-chip:hover{background:var(--sandal);}
+  .contact-chip.wa{border-color:#25d366;color:#1a7f44;}
+  .contact-chip.wa:hover{background:#e8f8ed;}
+  .btn-complete{background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);font-weight:700;}
+  .btn-complete:hover:not(:disabled){background:var(--leaf);color:#F6EDD6;}
+  .btn-complete:disabled{opacity:.5;cursor:not-allowed;}
   .req-card .who b{color:var(--ink);font-weight:700;}
   .req-card .actions{display:flex;gap:.6rem;margin-top:.9rem;}
   .btn-decline{background:transparent;border-color:var(--hair);color:var(--ink-soft);}
@@ -112,8 +137,12 @@
 <body>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="epurohita.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
-    <button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>Sign out</button>
+    <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+    <nav class="links" id="purohitNav" hidden>
+      <span id="purohitNavName" style="font-family:var(--display);font-size:1rem;color:var(--ink-soft);"></span>
+      <a href="purohit-profile-edit.html" style="font-weight:700;color:var(--ink-soft);font-size:.88rem;">My Profile</a>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign out</button>
+    </nav>
   </div>
 </header>
 
@@ -123,9 +152,16 @@
     <span class="om">॥ श्री ॥</span>
     <h1>Purohit sign-in</h1>
     <p>Sign in to see your booking requests and manage your calendar.</p>
-    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
-    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
-    <button class="btn btn-primary" id="loginBtn" style="width:100%">Sign in</button>
+    <form id="loginForm">
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+      <div class="field password-wrap"><label for="password">Password</label>
+        <div class="password-input-wrap">
+          <input id="password" type="password" autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">👁</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%">Sign in</button>
+    </form>
     <div class="msg" id="loginErr"></div>
   </div>
 </div>
@@ -135,6 +171,18 @@
   <div class="wrap">
     <div class="dash-top">
       <div class="hi">Namaste, <span id="who"></span></div>
+    </div>
+
+    <!-- Notification banners -->
+    <div id="notifRequests" class="notif-banner notif-amber" hidden>
+      <span class="notif-icon">🔔</span>
+      <span id="notifRequestsText"></span>
+      <button class="notif-dismiss" id="notifRequestsDismiss" aria-label="Dismiss">✕</button>
+    </div>
+    <div id="notifCompleted" class="notif-banner notif-green" hidden>
+      <span class="notif-icon">✓</span>
+      <span id="notifCompletedText"></span>
+      <button class="notif-dismiss" id="notifCompletedDismiss" aria-label="Dismiss">✕</button>
     </div>
 
     <div class="section">
@@ -236,19 +284,54 @@ async function openDashboard(user){
   }
   PUROHIT=p;
   $('who').textContent=p.name;
+  $('purohitNav').hidden=false;
+  $('purohitNavName').textContent=`Namaste, ${p.name.split(' ')[0]}`;
   $('dashView').hidden=false;
-  $('logoutBtn').hidden=false;
   await refresh();
+  // Calendar timing fix: wait for browser to fully paint the visible dashboard
+  // before measuring grid dimensions. 150ms is enough for most devices.
+  setTimeout(()=>{ renderCalendar(); }, 150);
+  // Auto-refresh bookings every 60 seconds
+  setInterval(async ()=>{
+    if(!$('dashView').hidden) await refresh();
+  }, 60000);
 }
 
 // ---------- data ----------
+async function autoCompletePastBookings(bookings){
+  const now = new Date();
+  const toComplete = (bookings||[]).filter(b => {
+    if(b.status !== 'accepted') return false;
+    const slotTime = new Date(b.slot_date + 'T' + (b.slot_period === 'morning' ? '12:00:00' : '20:00:00'));
+    return (now - slotTime) / (1000*60*60) >= 24;
+  });
+  if(!toComplete.length) return;
+  const ids = toComplete.map(b => b.id);
+  await db.from('bookings')
+    .update({ status:'completed', completed_at: new Date().toISOString() })
+    .in('id', ids);
+  toComplete.forEach(b => { b.status = 'completed'; });
+}
+
 async function refresh(){
   BLOCKS.clear(); BOOKED.clear();
 
-  const { data:bookings } = await db.from('bookings')
-    .select('id,slot_date,slot_period,customer_name,customer_phone,customer_address,notes,status,ceremony:ceremonies(name)')
+  const { data:bookings, error:bkErr } = await db.from('bookings')
+    .select(`id,slot_date,slot_period,customer_name,customer_phone,
+      customer_address,landmark,location_lat,location_lng,
+      notes,status,booking_price,completed_at,cancelled_by,
+      ceremony:ceremonies(name,sanskrit_name)`)
     .eq('purohit_id', PUROHIT.id)
     .order('slot_date',{ascending:true});
+
+  if(bkErr){
+    console.error('Bookings load error:', bkErr);
+    $('requestList').innerHTML = `<p class="empty" style="color:var(--kumkum);">
+      Could not load bookings (${bkErr.code}: ${bkErr.message}).
+      Please run phase3_rls_fix.sql in Supabase SQL Editor.
+    </p>`;
+    $('otherList').innerHTML = '';
+  }
 
   const { data:blocks } = await db.from('availability_blocks')
     .select('slot_date,slot_period')
@@ -257,47 +340,168 @@ async function refresh(){
   (blocks||[]).forEach(b=> BLOCKS.add(`${b.slot_date}|${b.slot_period}`));
   (bookings||[]).forEach(b=>{ if(b.status==='accepted') BOOKED.add(`${b.slot_date}|${b.slot_period}`); });
 
-  renderBookings(bookings||[]);
+  if(!bkErr){
+    await autoCompletePastBookings(bookings||[]);
+    renderBookings(bookings||[]);
+    showPurohitNotifications(bookings||[]);
+  }
   renderCalendar();
 }
 
+function canCompleteNow(b){
+  const slotTime = new Date(b.slot_date + 'T' + (b.slot_period === 'morning' ? '12:00:00' : '20:00:00'));
+  return new Date() > slotTime;
+}
+
 function bookingCard(b){
-  const label=PERIOD_LABEL[b.slot_period]||b.slot_period;
-  const cer=b.ceremony ? b.ceremony.name : 'Ceremony';
-  let actions='';
-  if(b.status==='requested'){
-    actions=`<div class="actions">
+  const label = PERIOD_LABEL[b.slot_period] || b.slot_period;
+  const cer = b.ceremony ? td(b.ceremony.name) : 'Ceremony';
+  const cerSkt = b.ceremony?.sanskrit_name
+    ? `<span style="font-family:var(--sans-skt);color:var(--brass-text);font-size:.82rem;">${b.ceremony.sanskrit_name}</span>` : '';
+  const phone = (b.customer_phone||'').replace(/\D/g,'');
+  const waMsg = encodeURIComponent(`Namaste ${b.customer_name}, your booking with me on ${b.slot_date} (${label}) is confirmed. Please have the samagri ready.`);
+  const mapUrl = (b.location_lat && b.location_lng)
+    ? `https://www.google.com/maps?q=${b.location_lat},${b.location_lng}` : null;
+  const price = b.booking_price ? `₹${Number(b.booking_price).toLocaleString('en-IN')}` : null;
+  const statusLabels = {
+    requested:'Requested', accepted:'Accepted', declined:'Declined',
+    cancelled:'Cancelled', completed:'Completed'
+  };
+
+  let actions = '';
+  if(b.status === 'requested'){
+    actions = `<div class="actions">
       <button class="btn btn-primary btn-sm" data-accept="${b.id}">Accept</button>
       <button class="btn btn-decline btn-sm" data-decline="${b.id}">Decline</button>
     </div>`;
+  } else if(b.status === 'accepted'){
+    const ok = canCompleteNow(b);
+    actions = `<div class="actions">
+      <button class="btn btn-complete btn-sm" data-complete="${b.id}"
+        ${ok ? '' : 'disabled title="Cannot mark as completed before the ceremony time"'}>
+        ${ok ? '✓ Mark as completed' : '🕐 Cannot complete yet'}
+      </button>
+      <button class="btn btn-decline btn-sm" data-cancel="${b.id}">Cancel</button>
+    </div>`;
   }
+
   return `<div class="req-card st-${b.status}">
     <div class="top">
-      <div><h3>${cer}</h3><div class="when">${label}, ${b.slot_date}</div></div>
-      <span class="badge ${b.status}">${b.status}</span>
+      <div><h3>${cer} ${cerSkt}</h3>
+        <div class="when">${label}, ${b.slot_date}${price ? ` · <b style="color:var(--kumkum);">${price}</b>` : ''}</div>
+      </div>
+      <span class="badge ${b.status}">${statusLabels[b.status]||b.status}</span>
     </div>
-    <div class="who"><b>${b.customer_name}</b> · ${b.customer_phone}${b.customer_address?` · ${b.customer_address}`:''}${b.notes?`<br>“${b.notes}”`:''}</div>
+    <div class="detail-grid">
+      <div class="detail-row"><span class="detail-lbl">Customer</span><span><b>${b.customer_name}</b></span></div>
+      <div class="detail-row"><span class="detail-lbl">Contact</span>
+        <span class="contact-wrap">
+          <a href="tel:+91${phone.slice(-10)}" class="contact-chip">📞 ${b.customer_phone}</a>
+          <a href="https://wa.me/91${phone.slice(-10)}?text=${waMsg}" target="_blank" class="contact-chip wa">💬 WhatsApp</a>
+        </span>
+      </div>
+      <div class="detail-row"><span class="detail-lbl">Address</span><span>${b.customer_address||'—'}</span></div>
+      <div class="detail-row"><span class="detail-lbl">Landmark</span><span>${b.landmark||'—'}</span></div>
+      ${mapUrl ? `<div class="detail-row"><span class="detail-lbl">Map</span>
+        <a href="${mapUrl}" target="_blank" style="color:var(--kumkum);text-decoration:underline;font-weight:700;">View on Google Maps</a></div>` : ''}
+      ${b.notes ? `<div class="detail-row"><span class="detail-lbl">Notes</span><span>"${b.notes}"</span></div>` : ''}
+    </div>
     ${actions}
   </div>`;
 }
+
 function renderBookings(list){
-  const requested=list.filter(b=>b.status==='requested');
-  const others=list.filter(b=>b.status!=='requested');
+  const requested = list.filter(b => b.status === 'requested');
+  const others    = list.filter(b => b.status !== 'requested');
   $('requestList').innerHTML = requested.length ? requested.map(bookingCard).join('') : '<p class="empty">No new requests right now.</p>';
-  $('otherList').innerHTML   = others.length   ? others.map(bookingCard).join('')   : '<p class="empty">Nothing yet.</p>';
-  document.querySelectorAll('[data-accept]').forEach(el=>el.addEventListener('click',()=>decide(el.dataset.accept,'accepted')));
-  document.querySelectorAll('[data-decline]').forEach(el=>el.addEventListener('click',()=>decide(el.dataset.decline,'declined')));
+  $('otherList').innerHTML   = others.length    ? others.map(bookingCard).join('')    : '<p class="empty">Nothing yet.</p>';
+  document.querySelectorAll('[data-accept]').forEach(el =>
+    el.addEventListener('click', () => decide(el.dataset.accept, 'accepted')));
+  document.querySelectorAll('[data-decline]').forEach(el =>
+    el.addEventListener('click', () => decide(el.dataset.decline, 'declined')));
+  document.querySelectorAll('[data-complete]').forEach(el =>
+    el.addEventListener('click', () => completeBooking(el.dataset.complete)));
+  document.querySelectorAll('[data-cancel]').forEach(el =>
+    el.addEventListener('click', () => cancelBookingByPurohit(el.dataset.cancel)));
 }
 
-async function decide(id,newStatus){
+async function decide(id, newStatus){
+  // Find the card and show loading state
+  const btn = document.querySelector(`[data-accept="${id}"], [data-decline="${id}"]`);
+  if(btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
+
   const { error } = await db.from('bookings').update({status:newStatus}).eq('id',id);
   if(error){
-    if(error.code==='23505'){ alert('That slot already has an accepted booking. Decline this one, or free the other first.'); }
-    else{ alert('Could not update: '+error.message); }
+    console.error('decide error:', error);
+    if(btn){ btn.disabled = false; btn.textContent = newStatus === 'accepted' ? 'Accept' : 'Decline'; }
+    if(error.code==='23505'){
+      alert('That slot already has an accepted booking. Decline this one first, or free the other slot.');
+    } else if(error.code==='42501' || (error.message||'').toLowerCase().includes('policy')){
+      alert('Permission error: you may not have the right to update this booking. Please run phase3_rls_fix.sql in Supabase and try again.');
+    } else {
+      alert('Could not update booking: ' + (error.message || JSON.stringify(error)));
+    }
     return;
   }
   await refresh();
 }
+
+async function completeBooking(id){
+  const { error } = await db.from('bookings')
+    .update({ status:'completed', completed_at: new Date().toISOString() })
+    .eq('id', id);
+  if(error){ alert('Could not mark as completed: ' + error.message); return; }
+  await refresh();
+}
+
+async function cancelBookingByPurohit(id){
+  if(!confirm('Cancel this accepted booking? The family will be notified when they check My Bookings.')) return;
+  const { error } = await db.from('bookings')
+    .update({ status:'cancelled', cancelled_by:'purohit', cancelled_at: new Date().toISOString() })
+    .eq('id', id);
+  if(error){ alert('Could not cancel: ' + error.message); return; }
+  await refresh();
+}
+
+// ---------- notifications ----------
+function showPurohitNotifications(bookings){
+  // Always hide both first
+  document.getElementById('notifRequests').hidden = true;
+  document.getElementById('notifCompleted').hidden = true;
+
+  if(!bookings || !bookings.length) return;
+
+  // Banner 1: pending requests
+  const requested = bookings.filter(b => b.status === 'requested');
+  if(requested.length > 0){
+    const txt = requested.length === 1
+      ? '1 new booking request is waiting for your reply.'
+      : `${requested.length} new booking requests are waiting for your reply.`;
+    document.getElementById('notifRequestsText').textContent = txt;
+    document.getElementById('notifRequests').hidden = false;
+  }
+
+  // Banner 2: recently completed (positive reinforcement)
+  const cutoff = new Date(Date.now() - 7*24*60*60*1000).toISOString();
+  const recentCompleted = bookings.filter(b =>
+    b.status === 'completed' && b.completed_at && b.completed_at > cutoff
+  );
+  if(recentCompleted.length > 0){
+    const txt = recentCompleted.length === 1
+      ? 'You completed a ceremony this week. Well done!'
+      : `You completed ${recentCompleted.length} ceremonies this week. Well done!`;
+    document.getElementById('notifCompletedText').textContent = txt;
+    document.getElementById('notifCompleted').hidden = false;
+  }
+}
+
+// Dismiss handlers
+document.getElementById('notifRequestsDismiss').addEventListener('click', () => {
+  document.getElementById('notifRequests').hidden = true;
+});
+document.getElementById('notifCompletedDismiss').addEventListener('click', () => {
+  document.getElementById('notifCompleted').hidden = true;
+});
 
 // ---------- calendar ----------
 function slotBtn(dateStr,period,isPast){
@@ -425,7 +629,16 @@ $('editCalBtn').addEventListener('click',()=>{
   else enterEditMode();
 });
 $('updateCalBtn').addEventListener('click',updateCalendar);
-$('password').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+// Form submit handler (handles both button click and Enter key)
+$('loginForm').addEventListener('submit',(e)=>{e.preventDefault();doLogin();});
+// Password toggle
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const input=document.getElementById(btn.dataset.target);
+    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
+    else{ input.type='password'; btn.textContent='👁'; }
+  });
+});
 $('logoutBtn').addEventListener('click',doLogout);
 $('prevM').addEventListener('click',()=>{viewM--;if(viewM<0){viewM=11;viewY--;}renderCalendar();});
 $('nextM').addEventListener('click',()=>{viewM++;if(viewM>11){viewM=0;viewY++;}renderCalendar();});

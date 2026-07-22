@@ -45,6 +45,10 @@
   .field label{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);}
   input{font-family:var(--body);font-size:.95rem;color:var(--ink);background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.65em .75em;width:100%;}
   input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
+  .password-input-wrap{position:relative;}
+  .password-input-wrap input{padding-right:2.6rem;}
+  .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:1.1rem;padding:6px 8px;opacity:.6;transition:opacity .16s;line-height:1;}
+  .pw-toggle:hover{opacity:1;}
   .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
   .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
   .link-line{text-align:center;margin-top:1.2rem;font-size:.92rem;color:var(--ink-soft);}
@@ -79,9 +83,13 @@
         <input id="email" type="email" autocomplete="username">
       </div>
       
-      <div class="field">
+      <div class="field password-wrap">
         <label for="password" id="lbl_password">Password</label>
-        <input id="password" type="password" autocomplete="current-password">
+        <div class="password-input-wrap">
+          <input id="password" type="password" autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">👁</button>
+        </div>
+        <a href="forgot-password.html" style="font-size:.82rem;color:var(--kumkum);font-weight:700;margin-top:.4rem;display:inline-block;text-decoration:none;" data-t="forgot_password">Forgot password?</a>
       </div>
       
       <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%;">Sign in</button>
@@ -110,10 +118,39 @@ function updateUI(){
   $('registerLink').textContent=t('family_register_link');
 }
 
+// If already logged in, redirect straight to home (or saved page)
+(async function checkAlreadyLoggedIn(){
+  const { data:{ session } } = await db.auth.getSession();
+  if(session){
+    const dest = localStorage.getItem('redirectAfterLogin') || 'index.html';
+    localStorage.removeItem('redirectAfterLogin');
+    location.href = dest;
+  }
+})();
+
 $('langSel').value = localStorage.getItem('lang') || 'en';
 $('langSel').addEventListener('change',(e)=>{
   localStorage.setItem('lang', e.target.value);
-  updateUI();
+  
+// Password toggle - eye icon
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const input=document.getElementById(btn.dataset.target);
+    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
+    else{ input.type='password'; btn.textContent='👁'; }
+  });
+});
+
+// Phone input - limit to 10 digits, numbers only
+document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>{
+  input.setAttribute('maxlength','10');
+  input.setAttribute('inputmode','numeric');
+  input.addEventListener('input',(e)=>{
+    e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
+  });
+});
+
+updateUI();
 });
 
 $('form').addEventListener('submit',async(e)=>{
@@ -132,8 +169,26 @@ $('form').addEventListener('submit',async(e)=>{
     // Map to friendly error
     const msg = (error.message||'').toLowerCase();
     let friendly = t('err_login_failed');
+    if(msg.includes('email') && (msg.includes('confirm') || msg.includes('not confirmed'))){
+      // Special case: unconfirmed email - offer to verify
+      msgBox.className='msg err';
+      msgBox.innerHTML='Your email is not verified yet. <a href="#" id="verifyNow" style="color:var(--kumkum-deep);text-decoration:underline;font-weight:700;">Verify now</a>';
+      // Save email for the verify page
+      sessionStorage.setItem('verifyEmail', email);
+      setTimeout(()=>{
+        const link = document.getElementById('verifyNow');
+        if(link) link.addEventListener('click',async(ev)=>{
+          ev.preventDefault();
+          // Resend the OTP first
+          await db.auth.resend({ type: 'signup', email: email });
+          location.href='verify-email.html';
+        });
+      }, 100);
+      btn.disabled=false;
+      btn.textContent=t('family_signin_btn');
+      return;
+    }
     if(msg.includes('invalid') || msg.includes('credentials')) friendly = t('err_invalid_credentials');
-    else if(msg.includes('email') && msg.includes('confirm')) friendly = t('err_email_not_confirmed');
     else if(msg.includes('network') || msg.includes('fetch')) friendly = t('err_network');
     else if(msg.includes('rate limit')) friendly = t('err_too_many_attempts');
     msgBox.textContent=friendly;
@@ -143,7 +198,29 @@ $('form').addEventListener('submit',async(e)=>{
   }
   
   // Redirect to purohits page or back to referrer
-  location.href=localStorage.getItem('redirectAfterLogin') || 'purohits.html';
+  // Redirect to saved page or home
+  const dest = localStorage.getItem('redirectAfterLogin') || 'index.html';
+  localStorage.removeItem('redirectAfterLogin');
+  location.href = dest;
+});
+
+
+// Password toggle - eye icon
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const input=document.getElementById(btn.dataset.target);
+    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
+    else{ input.type='password'; btn.textContent='👁'; }
+  });
+});
+
+// Phone input - limit to 10 digits, numbers only
+document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>{
+  input.setAttribute('maxlength','10');
+  input.setAttribute('inputmode','numeric');
+  input.addEventListener('input',(e)=>{
+    e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
+  });
 });
 
 updateUI();

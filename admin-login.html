@@ -37,6 +37,10 @@
   .btn-primary{background:var(--kumkum);color:#F6EDD6;}
   .btn-primary:hover{background:var(--kumkum-deep);}
   .btn-primary:disabled{background:var(--sandal);color:var(--ink-soft);cursor:not-allowed;}
+  .password-input-wrap{position:relative;}
+  .password-input-wrap input{padding-right:2.6rem;}
+  .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:1.1rem;padding:6px 8px;opacity:.6;transition:opacity .16s;line-height:1;}
+  .pw-toggle:hover{opacity:1;}
   .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
   .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
   footer{border-top:1px solid var(--hair);margin-top:40px;padding:24px 0;color:var(--ink-soft);font-size:.85rem;text-align:center;}
@@ -58,7 +62,10 @@
     <form id="form">
       <div class="field">
         <label for="password">Admin password</label>
-        <input id="password" type="password" autocomplete="off">
+        <div class="password-input-wrap">
+          <input id="password" type="password" autocomplete="off">
+          <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">👁</button>
+        </div>
       </div>
       
       <button type="submit" class="btn btn-primary" id="submitBtn">Sign in</button>
@@ -86,6 +93,14 @@ document.getElementById('form').addEventListener('submit',(e)=>{
     msgBox.textContent='Invalid password';
     document.getElementById('password').value='';
   }
+});
+
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const input=document.getElementById(btn.dataset.target);
+    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
+    else{ input.type='password'; btn.textContent='👁'; }
+  });
 });
 </script>
 </body>

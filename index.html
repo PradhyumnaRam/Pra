@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="translations.js"></script>
+<script src="nav.js"></script>
 <style>
   :root{
     --parchment:#F6EDD6;
@@ -237,6 +238,49 @@
     .rotor{animation:none;}
     *{scroll-behavior:auto;}
   }
+
+  /* Mobile menu - proper toggle */
+  @media(max-width:900px){
+    nav.links.mobile-open{
+      display:flex !important;
+      position:fixed;
+      top:72px;
+      left:0;right:0;bottom:0;
+      flex-direction:column;
+      background:var(--parchment);
+      padding:24px;
+      gap:1rem;
+      border-top:1px solid var(--hair);
+      z-index:100;
+      overflow-y:auto;
+    }
+    nav.links.mobile-open a{
+      padding:14px 8px;
+      font-size:1.05rem;
+      border-bottom:1px solid var(--hair);
+    }
+    .menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+    .menu-btn.active span:nth-child(2){opacity:0;}
+    .menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+    .menu-btn span{transition:transform .2s, opacity .2s;}
+  }
+
+  /* Home page mobile improvements */
+  @media(max-width:600px){
+    .cal-layout{grid-template-columns:1fr !important;gap:24px !important;}
+    .panchanga{max-width:100%;}
+    .cell{min-height:60px !important;padding:3px;}
+    .slot{font-size:.58rem;padding:2px 3px;letter-spacing:0;}
+    .slot .lbl-full{display:none;}
+    .cal-top .m{font-size:1.1rem;}
+    .dow span{font-size:.6rem;padding:6px 0;}
+    .hero h1{font-size:2rem !important;}
+    .lede{font-size:1rem;}
+    .trust{gap:1rem !important;}
+    .trust b{font-size:1.3rem;}
+    .cere-grid{grid-template-columns:1fr !important;}
+    .steps{grid-template-columns:1fr !important;}
+  }
 </style>
 </head>
 <body>
@@ -437,24 +481,53 @@
   }
 })();
 
-/* ---------- ceremonies data ---------- */
-const CEREMONIES=[
-  {gl:'🪔',sub:'Housewarming',t:'Griha Pravesha',d:'Bless a new home with Vastu and Ganapati puja before the family moves in.'},
-  {gl:'🌕',sub:'Vow of gratitude',t:'Satyanarayana Puja',d:'Offered on full-moon days or after good fortune, for the whole household.'},
-  {gl:'👶',sub:'Naming',t:'Namakarana',d:'The formal naming of a newborn, traditionally on the eleventh day.'},
-  {gl:'💍',sub:'Marriage',t:'Vivaha · Kalyanam',d:'The full wedding rites, from kanyadana through the saptapadi.'},
-  {gl:'🐘',sub:'Beginnings',t:'Ganapati Homa',d:'Invoked first, to clear obstacles before any important undertaking.'},
-  {gl:'✴️',sub:'Planetary peace',t:'Navagraha Homa',d:'To settle the influence of the nine planets in your horoscope.'},
-  {gl:'🧵',sub:'Sacred thread',t:'Upanayana',d:'The initiation and thread ceremony marking the start of study.'},
-  {gl:'🌾',sub:'Ancestral rites',t:'Shraddha · Tarpana',d:'Rites of remembrance and offering for departed ancestors.'},
+/* ---------- ceremonies from DB, translated on language change ---------- */
+// Map ceremony slug -> emoji + subtitle to show on home page cards
+// (subtitle text is what users see; we pick 8 popular ceremonies to feature)
+const HOME_CEREMONIES = [
+  {slug:'griha-pravesha',  gl:'🪔', sub:'Housewarming'},
+  {slug:'satyanarayana',   gl:'🌕', sub:'Vow of gratitude'},
+  {slug:'namakarana',      gl:'👶', sub:'Naming'},
+  {slug:'vivaha',          gl:'💍', sub:'Marriage'},
+  {slug:'ganapati-homa',   gl:'🐘', sub:'Beginnings'},
+  {slug:'navagraha-homa',  gl:'✴️', sub:'Planetary peace'},
+  {slug:'upanayana',       gl:'🧵', sub:'Sacred thread'},
+  {slug:'shraddha',        gl:'🌾', sub:'Ancestral rites'},
 ];
-const cg=document.getElementById('cereGrid');
-CEREMONIES.forEach(c=>{
-  const el=document.createElement('div');
-  el.className='cere';
-  el.innerHTML=`<div class="gl">${c.gl}</div><div class="sub">${c.sub}</div><h3>${c.t}</h3><p>${c.d}</p>`;
-  cg.appendChild(el);
-});
+
+let HOME_CEREMONY_DATA = []; // filled from DB
+
+const cg = document.getElementById('cereGrid');
+
+async function loadHomeCeremonies(){
+  if(typeof db === 'undefined') return;
+  const slugs = HOME_CEREMONIES.map(c=>c.slug);
+  const { data, error } = await db.from('ceremonies')
+    .select('slug,name,sanskrit_name,description')
+    .in('slug', slugs);
+  if(error || !data){ console.error('Could not load home ceremonies', error); return; }
+  HOME_CEREMONY_DATA = data;
+  renderHomeCeremonies();
+}
+
+function renderHomeCeremonies(){
+  if(!HOME_CEREMONY_DATA.length) return;
+  cg.innerHTML = '';
+  HOME_CEREMONIES.forEach(c => {
+    const dbRow = HOME_CEREMONY_DATA.find(r => r.slug === c.slug);
+    if(!dbRow) return;
+    const el = document.createElement('div');
+    el.className = 'cere';
+    // td() translates dynamic values based on current language
+    el.innerHTML = `<div class="gl">${c.gl}</div>
+      <div class="sub">${td(c.sub)}</div>
+      <h3>${td(dbRow.name)}</h3>
+      <p>${td(dbRow.description || '')}</p>`;
+    cg.appendChild(el);
+  });
+}
+
+loadHomeCeremonies();
 
 /* ---------- availability calendar ---------- */
 const SKT_MONTHS=['माघ','फाल्गुन','चैत्र','वैशाख','ज्येष्ठ','आषाढ','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष'];
@@ -560,10 +633,38 @@ document.getElementById('nextM').addEventListener('click',()=>{
 render();
 
 /* mobile menu (simple reveal) */
-document.querySelector('.menu-btn').addEventListener('click',()=>{
-  document.querySelector('nav.links').style.display='flex';
-  document.querySelector('nav.links').style.cssText='display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--parchment);padding:16px 24px;gap:1rem;border-bottom:1px solid var(--hair);';
-});
+// --- Mobile menu toggle ---
+(function(){
+  const btn = document.querySelector('.menu-btn');
+  const nav = document.querySelector('nav.links');
+  if(!btn || !nav) return;
+
+  function openMenu(){
+    nav.classList.add('mobile-open');
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded','true');
+    document.body.style.overflow='hidden';
+  }
+  function closeMenu(){
+    nav.classList.remove('mobile-open');
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded','false');
+    document.body.style.overflow='';
+  }
+  btn.addEventListener('click',(e)=>{
+    e.stopPropagation();
+    if(nav.classList.contains('mobile-open')) closeMenu();
+    else openMenu();
+  });
+  // Close when clicking a nav link
+  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+  // Close when clicking outside
+  document.addEventListener('click',(e)=>{
+    if(nav.classList.contains('mobile-open') && !nav.contains(e.target) && !btn.contains(e.target)) closeMenu();
+  });
+  // Close on Escape
+  document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeMenu(); });
+})();
 
 /* language switching */
 const langSel=document.getElementById('langSel');
@@ -572,6 +673,7 @@ if(langSel){
   langSel.addEventListener('change',(e)=>{
     localStorage.setItem('lang',e.target.value);
     applyTranslations();
+    if(typeof renderHomeCeremonies === 'function') renderHomeCeremonies();
   });
 }
 function applyTranslations(){
@@ -601,6 +703,30 @@ async function checkAuth(){
   }
 }
 checkAuth();
+
+// Add "My Bookings" link to nav if family is logged in
+(async function(){
+  if(typeof db === 'undefined') return;
+  const { data:{ session } } = await db.auth.getSession();
+  if(!session) return;
+  const nav = document.querySelector('nav.links');
+  if(!nav) return;
+  // Don't add if already on my-bookings page
+  if(window.location.pathname.includes('my-bookings')) return;
+  // Don't add for purohit pages (they have their own dashboard)
+  const existing = nav.querySelector('[href="my-bookings.html"]');
+  if(existing) return;
+  const link = document.createElement('a');
+  link.href = 'my-bookings.html';
+  link.textContent = 'My Bookings';
+  link.style.color = 'var(--kumkum)';
+  link.style.fontWeight = '800';
+  // Insert before the last nav item (language or auth buttons)
+  const lastLink = nav.querySelector('a:last-of-type');
+  if(lastLink) nav.insertBefore(link, lastLink);
+  else nav.appendChild(link);
+})();
+
 </script>
 </body>
 </html>

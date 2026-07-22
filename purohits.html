@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="translations.js"></script>
+<script src="nav.js"></script>
 <style>
   :root{
     --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
@@ -79,6 +80,32 @@
   @media(max-width:900px){nav.links{display:none;}.menu-btn{display:block;}.p-grid{grid-template-columns:repeat(2,1fr);}.foot-grid{grid-template-columns:1fr 1fr;}}
   @media(max-width:600px){.p-grid{grid-template-columns:1fr;}}
   @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;}}
+
+  /* Mobile menu - proper toggle */
+  @media(max-width:900px){
+    nav.links.mobile-open{
+      display:flex !important;
+      position:fixed;
+      top:72px;
+      left:0;right:0;bottom:0;
+      flex-direction:column;
+      background:var(--parchment);
+      padding:24px;
+      gap:1rem;
+      border-top:1px solid var(--hair);
+      z-index:100;
+      overflow-y:auto;
+    }
+    nav.links.mobile-open a{
+      padding:14px 8px;
+      font-size:1.05rem;
+      border-bottom:1px solid var(--hair);
+    }
+    .menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+    .menu-btn.active span:nth-child(2){opacity:0;}
+    .menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+    .menu-btn span{transition:transform .2s, opacity .2s;}
+  }
 </style>
 </head>
 <body>
@@ -191,10 +218,38 @@ document.querySelectorAll('#filters button').forEach(b=>{
     b.classList.add('on');render(b.dataset.lang);
   });
 });
-document.querySelector('.menu-btn').addEventListener('click',()=>{
-  const n=document.querySelector('nav.links');
-  n.style.cssText='display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--parchment);padding:16px 24px;gap:1rem;border-bottom:1px solid var(--hair);';
-});
+// --- Mobile menu toggle ---
+(function(){
+  const btn = document.querySelector('.menu-btn');
+  const nav = document.querySelector('nav.links');
+  if(!btn || !nav) return;
+
+  function openMenu(){
+    nav.classList.add('mobile-open');
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded','true');
+    document.body.style.overflow='hidden';
+  }
+  function closeMenu(){
+    nav.classList.remove('mobile-open');
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded','false');
+    document.body.style.overflow='';
+  }
+  btn.addEventListener('click',(e)=>{
+    e.stopPropagation();
+    if(nav.classList.contains('mobile-open')) closeMenu();
+    else openMenu();
+  });
+  // Close when clicking a nav link
+  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+  // Close when clicking outside
+  document.addEventListener('click',(e)=>{
+    if(nav.classList.contains('mobile-open') && !nav.contains(e.target) && !btn.contains(e.target)) closeMenu();
+  });
+  // Close on Escape
+  document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeMenu(); });
+})();
 
 const langSel=document.getElementById('langSel');
 if(langSel){
@@ -232,6 +287,30 @@ async function checkAuth(){
   }
 }
 checkAuth();
+
+// Add "My Bookings" link to nav if family is logged in
+(async function(){
+  if(typeof db === 'undefined') return;
+  const { data:{ session } } = await db.auth.getSession();
+  if(!session) return;
+  const nav = document.querySelector('nav.links');
+  if(!nav) return;
+  // Don't add if already on my-bookings page
+  if(window.location.pathname.includes('my-bookings')) return;
+  // Don't add for purohit pages (they have their own dashboard)
+  const existing = nav.querySelector('[href="my-bookings.html"]');
+  if(existing) return;
+  const link = document.createElement('a');
+  link.href = 'my-bookings.html';
+  link.textContent = 'My Bookings';
+  link.style.color = 'var(--kumkum)';
+  link.style.fontWeight = '800';
+  // Insert before the last nav item (language or auth buttons)
+  const lastLink = nav.querySelector('a:last-of-type');
+  if(lastLink) nav.insertBefore(link, lastLink);
+  else nav.appendChild(link);
+})();
+
 </script>
 </body>
 </html>

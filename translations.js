@@ -192,6 +192,7 @@ const TRANSLATIONS = {
     err_invalid_data: "Some fields have invalid data. Please review and try again.",
     purohit_apply_error: "We couldn't submit your application. Please try again.",
     signup_success: "✓ Account created! Redirecting to sign in…",
+    forgot_password: "Forgot password?",
 
     // Admin
     admin_title: "Admin Dashboard",
@@ -413,6 +414,7 @@ const TRANSLATIONS = {
     err_invalid_data: "ಕೆಲವು ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಅಮಾನ್ಯ ಡೇಟಾ ಇದೆ. ಪರಿಶೀಲಿಸಿ ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.",
     purohit_apply_error: "ನಿಮ್ಮ ಅರ್ಜಿಯನ್ನು ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.",
     signup_success: "✓ ಖಾತೆಯನ್ನು ರಚಿಸಲಾಗಿದೆ! ಪ್ರವೇಶ ಪುಟಕ್ಕೆ ಮರುನಿರ್ದೇಶನ...",
+    forgot_password: "ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೀರಾ?",
 
     // Admin
     admin_title: "ನಿರ್ವಾಹಕ ಫಲಕ",
@@ -571,6 +573,15 @@ const DATA_TRANSLATIONS = {
   "Shanti Homa": "ಶಾಂತಿ ಹೋಮ",
   "North-Indian Vivaha": "ಉತ್ತರ ಭಾರತೀಯ ವಿವಾಹ",
   "Vedic ceremonies": "ವೈದಿಕ ಕರ್ಮಗಳು",
+  // Ceremony subtitles (used on home page cards)
+  "Housewarming": "ಗೃಹಪ್ರವೇಶ ಸಂದರ್ಭ",
+  "Vow of gratitude": "ಕೃತಜ್ಞತಾ ವ್ರತ",
+  "Naming": "ನಾಮಕರಣ",
+  "Marriage": "ವಿವಾಹ",
+  "Beginnings": "ಶುಭಾರಂಭ",
+  "Planetary peace": "ಗ್ರಹ ಶಾಂತಿ",
+  "Sacred thread": "ಜನಿವಾರ ಧಾರಣೆ",
+  "Ancestral rites": "ಪಿತೃಕರ್ಮ",
 };
 
 // ============================================================

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify email — e-Purohita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="translations.js"></script>
+<style>
+  :root{
+    --parchment:#F6EDD6;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
+    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
+    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
+    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 18px 40px -28px rgba(42,26,16,.45);
+    --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
+  h1{font-family:var(--display);font-weight:400;margin:0;}
+  a{color:inherit;text-decoration:none;}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px;}
+  header{border-bottom:1px solid var(--hair);background:rgba(246,237,214,.9);}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:70px;}
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
+  .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .brand em{color:var(--kumkum);font-style:normal;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;font-family:var(--body);font-weight:700;font-size:.92rem;padding:.7em 1.3em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:.16s;}
+  .btn-primary{background:var(--kumkum);color:#F6EDD6;}
+  .btn-primary:hover{background:var(--kumkum-deep);}
+  .btn-primary:disabled{background:var(--sandal-deep);color:var(--ink-soft);cursor:not-allowed;}
+  .login-wrap{max-width:440px;margin:64px auto;}
+  .login-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;box-shadow:var(--shadow);padding:36px 32px;text-align:center;}
+  .login-card .om{font-family:var(--sans-skt);color:var(--kumkum);font-size:1.7rem;display:block;}
+  .login-card h1{font-size:1.7rem;margin:.3rem 0 .2rem;}
+  .login-card p{color:var(--ink-soft);font-size:.94rem;margin:0 0 1.4rem;}
+  .email-hint{color:var(--kumkum);font-weight:700;}
+  .otp-input{
+    font-family:var(--display);
+    font-size:2rem;
+    text-align:center;
+    letter-spacing:.8rem;
+    padding:.6em .5em .6em 1.3em;
+    width:100%;
+    background:#fffdf6;
+    border:2px solid var(--brass);
+    border-radius:4px;
+    color:var(--ink);
+  }
+  .otp-input:focus{outline:none;border-color:var(--kumkum);box-shadow:0 0 0 3px rgba(176,30,36,.15);}
+  .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:1rem;text-align:left;}
+  .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+  .msg.ok{display:block;background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
+  .msg.info{display:block;background:var(--sandal);border:1px solid var(--brass);color:var(--brass-text);}
+  .resend-line{margin-top:1.4rem;font-size:.9rem;color:var(--ink-soft);}
+  .resend-line a{color:var(--kumkum);font-weight:700;cursor:pointer;text-decoration:underline;}
+  .resend-line a.disabled{color:var(--ink-soft);cursor:not-allowed;text-decoration:none;}
+  footer{border-top:1px solid var(--hair);margin-top:40px;padding:24px 0;color:var(--ink-soft);font-size:.85rem;text-align:center;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+  </div>
+</header>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <span class="om">॥ श्री ॥</span>
+    <h1>Verify your email</h1>
+    <p>We've sent a 6-digit code to<br><span class="email-hint" id="emailShown">your email</span>.<br>Enter it below to complete your registration.</p>
+    
+    <form id="verifyForm">
+      <input id="otp" class="otp-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="——————">
+      <button type="submit" class="btn btn-primary" id="verifyBtn" style="width:100%;margin-top:1rem;">Verify</button>
+    </form>
+    
+    <div class="msg" id="msg"></div>
+    
+    <div class="resend-line">
+      Didn't receive the code? <a id="resendLink">Resend code</a>
+    </div>
+    <div class="resend-line" style="margin-top:.6rem;">
+      Wrong email? <a href="family-register.html">Sign up again</a>
+    </div>
+  </div>
+</div>
+
+<footer>e‑Purohita</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+
+// Get the email that just signed up
+const email = sessionStorage.getItem('verifyEmail');
+if(!email){
+  // No pending verification - probably navigated here directly
+  document.getElementById('emailShown').textContent = 'your email';
+  $('msg').className='msg info';
+  $('msg').innerHTML='No pending verification. Please <a href="family-register.html" style="color:var(--kumkum-deep);text-decoration:underline;">sign up</a> or <a href="family-login.html" style="color:var(--kumkum-deep);text-decoration:underline;">sign in</a>.';
+  $('otp').disabled=true;
+  $('verifyBtn').disabled=true;
+} else {
+  document.getElementById('emailShown').textContent = email;
+}
+
+// OTP input - only digits, auto-submit at 6
+$('otp').addEventListener('input',(e)=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,6);
+});
+
+// Verify OTP
+$('verifyForm').addEventListener('submit',async(e)=>{
+  e.preventDefault();
+  if(!email) return;
+  const code = $('otp').value.trim();
+  const msgBox = $('msg');
+  msgBox.className='msg';
+  
+  if(code.length !== 6){
+    msgBox.className='msg err';
+    msgBox.textContent='Please enter the 6-digit code from your email.';
+    return;
+  }
+  
+  const btn = $('verifyBtn');
+  btn.disabled = true;
+  btn.textContent = 'Verifying...';
+  
+  const { data, error } = await db.auth.verifyOtp({
+    email: email,
+    token: code,
+    type: 'signup'
+  });
+  
+  if(error){
+    msgBox.className='msg err';
+    const errMsg = (error.message||'').toLowerCase();
+    if(errMsg.includes('expired')) msgBox.textContent='This code has expired. Click "Resend code" to get a new one.';
+    else if(errMsg.includes('invalid') || errMsg.includes('token')) msgBox.textContent='Wrong code. Please double-check and try again.';
+    else msgBox.textContent='Verification failed. Please try again or resend the code.';
+    btn.disabled=false; btn.textContent='Verify';
+    return;
+  }
+  
+  msgBox.className='msg ok';
+  msgBox.textContent='✓ Email verified! Redirecting...';
+  sessionStorage.removeItem('verifyEmail');
+  // User is now signed in from the verify - redirect to purohits page
+  setTimeout(()=>location.href='purohits.html', 1500);
+});
+
+// Resend code
+let resendCooldown = 0;
+$('resendLink').addEventListener('click',async()=>{
+  if(!email) return;
+  if(resendCooldown > 0) return;
+  
+  const link = $('resendLink');
+  const msgBox = $('msg');
+  
+  link.classList.add('disabled');
+  msgBox.className='msg info';
+  msgBox.textContent='Sending a new code...';
+  
+  const { error } = await db.auth.resend({
+    type: 'signup',
+    email: email
+  });
+  
+  if(error){
+    msgBox.className='msg err';
+    msgBox.textContent='Could not resend code: ' + (error.message || 'please try again in a minute.');
+    link.classList.remove('disabled');
+    return;
+  }
+  
+  msgBox.className='msg ok';
+  msgBox.textContent='✓ New code sent to your email.';
+  
+  // 60-second cooldown
+  resendCooldown = 60;
+  const tick = setInterval(()=>{
+    resendCooldown--;
+    if(resendCooldown <= 0){
+      clearInterval(tick);
+      link.textContent = 'Resend code';
+      link.classList.remove('disabled');
+    } else {
+      link.textContent = `Resend code (${resendCooldown}s)`;
+    }
+  }, 1000);
+});
+</script>
+</body>
+</html>

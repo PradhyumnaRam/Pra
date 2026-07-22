@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Profile — e-Purohita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="translations.js"></script>
+<style>
+  :root{
+    --parchment:#F6EDD6;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
+    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
+    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
+    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 8px 24px -12px rgba(42,26,16,.2);
+    --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
+  h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;}
+  a{color:inherit;text-decoration:none;}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px;}
+  header{border-bottom:1px solid var(--hair);background:rgba(246,237,214,.95);position:sticky;top:0;z-index:50;}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:70px;}
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
+  .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));
+    color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .brand em{color:var(--kumkum);font-style:normal;}
+  nav.links{display:flex;align-items:center;gap:1.4rem;}
+  nav.links a{font-weight:700;font-size:.88rem;color:var(--ink-soft);}
+  nav.links a:hover,nav.links a.active{color:var(--kumkum);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;font-family:var(--body);
+    font-weight:700;font-size:.9rem;padding:.65em 1.2em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:.16s;}
+  .btn-primary{background:var(--kumkum);color:#F6EDD6;}
+  .btn-primary:hover{background:var(--kumkum-deep);}
+  .btn-ghost{background:transparent;border-color:var(--hair);color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--brass);background:var(--sandal);}
+  .btn-danger{background:transparent;border-color:#c74545;color:#c74545;}
+  .btn-danger:hover{background:#f6e0e0;}
+  /* Page layout */
+  .page{padding:40px 0 80px;}
+  .page-hero{margin-bottom:36px;}
+  .page-hero .eyebrow{font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-text);margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem;}
+  .page-hero h1{font-size:2rem;}
+  .avatar{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));
+    display:grid;place-items:center;font-family:var(--display);font-size:1.8rem;color:#F6EDD6;
+    box-shadow:0 0 0 4px var(--sandal),0 0 0 5px var(--brass);flex-shrink:0;}
+  .hero-row{display:flex;align-items:center;gap:20px;}
+  .hero-info h1{margin-bottom:.15rem;}
+  .hero-info p{color:var(--ink-soft);font-size:.92rem;margin:0;}
+  /* Cards */
+  .card{background:var(--parchment);border:1px solid var(--hair);border-radius:6px;box-shadow:var(--shadow);padding:24px 26px;margin-bottom:20px;}
+  .card h2{font-size:1.15rem;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--hair);color:var(--ink);}
+  .field-row{display:grid;grid-template-columns:160px 1fr auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(122,94,30,.1);}
+  .field-row:last-child{border-bottom:none;}
+  .field-lbl{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);}
+  .field-val{font-size:.95rem;color:var(--ink);}
+  .field-val.soft{color:var(--ink-soft);}
+  .coming-soon{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:.25em .6em;border-radius:30px;background:var(--sandal);border:1px solid var(--brass);color:var(--brass-text);}
+  input.field-input{font-family:var(--body);font-size:.95rem;color:var(--ink);background:#fffdf6;
+    border:1px solid var(--hair);border-radius:3px;padding:.55em .75em;width:100%;}
+  input.field-input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
+  .msg{display:none;border-radius:3px;padding:.5rem .8rem;font-size:.83rem;font-weight:700;margin-top:.6rem;}
+  .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
+  .msg.ok{display:block;background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
+  /* Bookings card */
+  .bk-link-card{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;
+    background:var(--parchment);border:1px solid var(--hair);border-radius:6px;box-shadow:var(--shadow);
+    margin-bottom:20px;text-decoration:none;transition:.16s;}
+  .bk-link-card:hover{border-color:var(--brass);background:var(--sandal);}
+  .bk-link-card .icon{font-size:2rem;}
+  .bk-link-card h3{font-family:var(--display);font-size:1.2rem;margin:0 0 .2rem;}
+  .bk-link-card p{color:var(--ink-soft);font-size:.88rem;margin:0;}
+  .bk-link-card .arrow{font-size:1.4rem;color:var(--brass);flex-shrink:0;}
+  /* Danger zone */
+  .danger-zone{margin-top:8px;}
+  footer{background:var(--ink);color:var(--sandal);padding:32px 0;margin-top:40px;}
+  .foot-note{font-size:.85rem;text-align:center;opacity:.7;}
+  @media(max-width:600px){
+    .field-row{grid-template-columns:1fr;gap:6px;}
+    .hero-row{flex-direction:column;align-items:flex-start;gap:14px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+    <nav class="links" id="mainNav">
+      <a href="purohits.html">Purohits</a>
+      <a href="my-bookings.html">My Bookings</a>
+      <a href="family-profile.html" class="active">My Profile</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap page">
+  <div id="profileContent" hidden>
+    <div class="page-hero">
+      <div class="eyebrow"><span style="font-family:var(--sans-skt);color:var(--kumkum);">॥</span> Your account</div>
+      <div class="hero-row">
+        <div class="avatar" id="avatarLetter">?</div>
+        <div class="hero-info">
+          <h1 id="heroName">—</h1>
+          <p id="heroEmail">—</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Bookings link card -->
+    <a href="my-bookings.html" class="bk-link-card">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div class="icon">🗓️</div>
+        <div>
+          <h3>My Bookings</h3>
+          <p>View upcoming ceremonies and past booking history</p>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+
+    <!-- Profile details -->
+    <div class="card">
+      <h2>Account details</h2>
+
+      <div class="field-row">
+        <div class="field-lbl">Full name</div>
+        <div class="field-val" id="dispName">—</div>
+        <div></div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-lbl">Email</div>
+        <div class="field-val" id="dispEmail">—</div>
+        <span class="coming-soon">Change · Coming soon</span>
+      </div>
+
+      <div class="field-row">
+        <div class="field-lbl">Phone</div>
+        <div class="field-val" id="dispPhone">—</div>
+        <span class="coming-soon">Change · Coming soon</span>
+      </div>
+
+      <div class="field-row">
+        <div class="field-lbl">Language</div>
+        <div class="field-val" id="dispLang">—</div>
+        <div></div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-lbl">Member since</div>
+        <div class="field-val soft" id="dispSince">—</div>
+        <div></div>
+      </div>
+    </div>
+
+    <!-- Editable address -->
+    <div class="card">
+      <h2>Address</h2>
+      <p style="color:var(--ink-soft);font-size:.9rem;margin:0 0 14px;">
+        Your address is pre-filled when you make a booking. You can update it anytime.
+      </p>
+      <input type="text" class="field-input" id="addressInput" placeholder="House number, street, area, city…">
+      <div class="msg" id="addrMsg"></div>
+      <div style="margin-top:12px;">
+        <button class="btn btn-primary" id="saveAddrBtn">Save address</button>
+      </div>
+    </div>
+
+    <!-- Sign out -->
+    <div class="danger-zone">
+      <button class="btn btn-danger" id="signOutBtn">Sign out of e-Purohita</button>
+    </div>
+  </div>
+
+  <div id="loadingMsg" style="padding:80px 0;text-align:center;color:var(--ink-soft);">Loading your profile…</div>
+</div>
+
+<footer><div class="wrap"><p class="foot-note">e‑Purohita · Made with reverence</p></div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function load(){
+  const { data:{ session } } = await db.auth.getSession();
+  if(!session){
+    location.href = 'family-login.html';
+    return;
+  }
+
+  const { data:profile, error } = await db.from('family_profiles')
+    .select('*').eq('user_id', session.user.id).maybeSingle();
+
+  if(error) console.error('Profile error:', error);
+
+  const name    = profile?.name || session.user.user_metadata?.name || '—';
+  const phone   = profile?.phone || '—';
+  const address = profile?.address || '';
+  const lang    = profile?.language_pref === 'kn' ? 'ಕನ್ನಡ' : 'English';
+  const since   = new Date(session.user.created_at).toLocaleDateString('en-IN', {year:'numeric',month:'long',day:'numeric'});
+  const email   = session.user.email;
+
+  $('avatarLetter').textContent = name.trim().charAt(0).toUpperCase();
+  $('heroName').textContent     = name;
+  $('heroEmail').textContent    = email;
+  $('dispName').textContent     = name;
+  $('dispEmail').textContent    = email;
+  $('dispPhone').textContent    = phone;
+  $('dispLang').textContent     = lang;
+  $('dispSince').textContent    = since;
+  $('addressInput').value       = address;
+
+  $('loadingMsg').hidden  = true;
+  $('profileContent').hidden = false;
+}
+
+$('saveAddrBtn').addEventListener('click', async () => {
+  const { data:{ session } } = await db.auth.getSession();
+  if(!session) return;
+  const addr = $('addressInput').value.trim();
+  const btn  = $('saveAddrBtn');
+  const msg  = $('addrMsg');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  msg.className = 'msg';
+
+  const { error } = await db.from('family_profiles')
+    .update({ address: addr || null })
+    .eq('user_id', session.user.id);
+
+  if(error){
+    msg.className = 'msg err';
+    msg.textContent = 'Could not save. Please try again.';
+  } else {
+    msg.className = 'msg ok';
+    msg.textContent = '✓ Address saved!';
+    setTimeout(()=>{ msg.className='msg'; }, 3000);
+  }
+  btn.disabled = false; btn.textContent = 'Save address';
+});
+
+$('signOutBtn').addEventListener('click', async () => {
+  await db.auth.signOut();
+  location.href = 'index.html';
+});
+
+load();
+</script>
+</body>
+</html>
