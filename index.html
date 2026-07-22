@@ -332,7 +332,7 @@
       <a href="purohits.html" data-t="purohits">Purohits</a>
       <a href="#how" data-t="how_it_works">How it works</a>
       <a href="purohit-login.html" data-t="purohit_login">Purohit login</a>
-      <button id="navInstallBtn" onclick="window.openInstallModal && window.openInstallModal()" style="font-family:var(--body);font-size:.82rem;font-weight:800;background:var(--kumkum);color:#F6EDD6;border:none;border-radius:3px;padding:.45em 1em;cursor:pointer;display:none;">📲 Install App</button>
+      <button id="navInstallBtn" onclick="window.openInstallModal && window.openInstallModal()" style="font-family:var(--body);font-size:.82rem;font-weight:800;background:var(--kumkum);color:#F6EDD6;border:none;border-radius:3px;padding:.45em 1em;cursor:pointer;">📲 Install App</button>
       <div id="navAuthSlot"></div>
     </nav>
     <div style="display:flex;align-items:center;gap:.6rem;">
@@ -778,7 +778,7 @@ render();
       <div class="mobile-nav-divider"></div>
       <div id="mobileAuthSection"></div>
       <button id="mobileInstallBtn" onclick="closeMenu && closeMenu(); setTimeout(()=>window.openInstallModal && window.openInstallModal(),200);" style="
-        display:none;padding:16px 28px;font-family:var(--body);font-size:1.1rem;font-weight:700;
+        display:block;padding:16px 28px;font-family:var(--body);font-size:1.1rem;font-weight:700;
         color:var(--kumkum);background:none;border:none;border-bottom:1px solid var(--hair);
         cursor:pointer;width:100%;text-align:left;
       ">📲 Install App</button>
@@ -997,56 +997,45 @@ if("serviceWorker" in navigator && location.hostname !== "localhost" && !locatio
   const iosDiv     = document.getElementById('iosInstructions');
   const iosGotIt   = document.getElementById('iosGotItBtn');
   const alreadyDiv = document.getElementById('alreadyInstalled');
-  const navBtn     = document.getElementById('navInstallBtn');
+  const navBtn  = document.getElementById('navInstallBtn');
+  const mobBtn  = document.getElementById('mobileInstallBtn');
+
+  // Always show the install button — never hide it
+  if(navBtn) navBtn.style.display = 'inline-block';
+  if(mobBtn) mobBtn.style.display = 'block';
 
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent.toLowerCase());
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
-    || window.navigator.standalone === true;
 
-  // If already installed as PWA → hide button entirely, nothing to show
-  if(isStandalone){
-    if(navBtn) navBtn.style.display = 'none';
-    const mobileInstallBtn = document.getElementById('mobileInstallBtn');
-    if(mobileInstallBtn) mobileInstallBtn.style.display = 'none';
-    return;
-  }
-
-  // Helper to show both install buttons
-  function showInstallButtons(){
-    if(navBtn) navBtn.style.display = 'inline-block';
-    const mobileInstallBtn = document.getElementById('mobileInstallBtn');
-    if(mobileInstallBtn) mobileInstallBtn.style.display = 'block';
-  }
-
-  // Capture Android/Desktop install prompt
+  // Capture Android/Desktop browser install prompt
   let deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredPrompt = e;
-    showInstallButtons();
   });
 
-  // iOS — always show the button (we can always give instructions)
-  if(isIOS) showInstallButtons();
-
-  // Open modal
+  // Open modal when "Install App" is clicked
   window.openInstallModal = function(){
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     if(isIOS){
+      // iPhone/iPad — show manual Safari instructions
       androidDiv.hidden = true;
       iosDiv.hidden = false;
       alreadyDiv.hidden = true;
     } else if(deferredPrompt){
+      // Android/Desktop Chrome — show one-tap install button
       androidDiv.hidden = false;
       iosDiv.hidden = true;
       alreadyDiv.hidden = true;
       androidBtn.textContent = '📲 Install now';
+      androidBtn.style.fontSize = '1rem';
     } else {
-      // No prompt available (already installed or not supported)
-      androidDiv.hidden = true;
+      // Fallback — manual instructions for any other browser
+      androidDiv.hidden = false;
       iosDiv.hidden = true;
-      alreadyDiv.hidden = false;
+      alreadyDiv.hidden = true;
+      androidBtn.textContent = 'Open browser menu → "Add to Home Screen"';
+      androidBtn.style.fontSize = '.85rem';
     }
   };
 
@@ -1060,22 +1049,19 @@ if("serviceWorker" in navigator && location.hostname !== "localhost" && !locatio
   modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
   document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
 
-  // Android install
+  // Android/Desktop one-tap install
   androidBtn.addEventListener('click', async () => {
-    if(!deferredPrompt) return;
+    if(!deferredPrompt){
+      // No prompt — just close, user read the manual instructions
+      closeModal();
+      return;
+    }
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     deferredPrompt = null;
     closeModal();
   });
 
-  // Once installed → hide the button permanently
-  window.addEventListener('appinstalled', () => {
-    closeModal();
-    if(navBtn) navBtn.style.display = 'none';
-    const mobileInstallBtn = document.getElementById('mobileInstallBtn');
-    if(mobileInstallBtn) mobileInstallBtn.style.display = 'none';
-  });
 })();
 </script>
 </body>
