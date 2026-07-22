@@ -345,6 +345,66 @@
   </div>
 </header>
 
+<!-- PWA Install Banner -->
+<div id="installBanner" hidden style="
+  background:linear-gradient(135deg,var(--kumkum-deep),var(--kumkum));
+  color:#F6EDD6;padding:14px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;
+">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <img src="android-chrome-192x192.png" width="40" height="40"
+      style="border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.3);" alt="e-Purohita">
+    <div>
+      <div style="font-weight:800;font-size:.95rem;">Install e-Purohita</div>
+      <div style="font-size:.8rem;opacity:.85;">Add to your home screen for quick access</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button id="installBtn" style="
+      background:#F6EDD6;color:var(--kumkum-deep);
+      border:none;border-radius:3px;padding:.5em 1.1em;
+      font-family:var(--body);font-weight:800;font-size:.88rem;cursor:pointer;
+    ">Install</button>
+    <button id="installDismiss" style="
+      background:transparent;color:#F6EDD6;border:1px solid rgba(246,237,214,.4);
+      border-radius:3px;padding:.5em .9em;
+      font-family:var(--body);font-weight:700;font-size:.82rem;cursor:pointer;
+    ">Not now</button>
+  </div>
+</div>
+
+<!-- iOS Install Instructions Modal -->
+<div id="iosInstallModal" hidden style="
+  position:fixed;inset:0;background:rgba(42,26,16,.6);z-index:9999;
+  display:flex;align-items:flex-end;justify-content:center;padding:0 0 20px;
+">
+  <div style="
+    background:var(--parchment);border:1px solid var(--brass);border-radius:12px 12px 8px 8px;
+    max-width:440px;width:100%;padding:28px 24px;box-shadow:0 -8px 32px rgba(0,0,0,.25);
+  ">
+    <div style="text-align:center;margin-bottom:16px;">
+      <img src="android-chrome-192x192.png" width="56" height="56"
+        style="border-radius:13px;box-shadow:0 2px 12px rgba(176,30,36,.3);" alt="e-Purohita">
+    </div>
+    <h2 style="font-family:var(--display);font-size:1.3rem;text-align:center;margin:0 0 8px;">
+      Install e-Purohita
+    </h2>
+    <p style="color:var(--ink-soft);font-size:.9rem;text-align:center;margin:0 0 20px;line-height:1.5;">
+      Add this app to your home screen for quick access to purohit bookings.
+    </p>
+    <ol style="color:var(--ink-soft);font-size:.9rem;padding:0 0 0 18px;margin:0 0 20px;line-height:2;">
+      <li>Tap the <b style="color:var(--ink);">Share button</b> <span style="font-size:1.1rem;">⎙</span> at the bottom of Safari</li>
+      <li>Scroll down and tap <b style="color:var(--ink);">"Add to Home Screen"</b></li>
+      <li>Tap <b style="color:var(--ink);">"Add"</b> in the top right</li>
+    </ol>
+    <button id="iosModalClose" style="
+      width:100%;background:var(--kumkum);color:#F6EDD6;border:none;border-radius:4px;
+      padding:.75em;font-family:var(--body);font-weight:800;font-size:.95rem;cursor:pointer;
+    ">Got it</button>
+  </div>
+</div>
+
 <main id="top">
 
   <!-- HERO -->
@@ -915,6 +975,81 @@ if("serviceWorker" in navigator && location.hostname !== "localhost" && !locatio
       .catch(e => console.log("SW failed:", e));
   });
 }
+
+// ---- PWA Install Banner ----
+(function(){
+  const banner      = document.getElementById('installBanner');
+  const installBtn  = document.getElementById('installBtn');
+  const dismissBtn  = document.getElementById('installDismiss');
+  const iosModal    = document.getElementById('iosInstallModal');
+  const iosClose    = document.getElementById('iosModalClose');
+
+  // Don't show if user already dismissed
+  if(localStorage.getItem('pwaInstallDismissed')) return;
+
+  // Detect iOS Safari
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+  // Already installed — don't show banner
+  if(isInStandaloneMode) return;
+
+  if(isIOS){
+    // iOS: show banner with tap to see instructions
+    banner.hidden = false;
+    installBtn.textContent = 'How to install';
+    installBtn.addEventListener('click', () => {
+      iosModal.hidden = false;
+      banner.hidden = true;
+    });
+    iosClose.addEventListener('click', () => { iosModal.hidden = true; });
+    iosModal.addEventListener('click', e => {
+      if(e.target === iosModal) iosModal.hidden = true;
+    });
+  } else {
+    // Android/Desktop: wait for browser's beforeinstallprompt event
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      // Show our custom banner
+      setTimeout(() => { banner.hidden = false; }, 2000); // slight delay
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if(!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if(outcome === 'accepted'){
+        banner.hidden = true;
+        localStorage.setItem('pwaInstallDismissed', '1');
+      }
+      deferredPrompt = null;
+    });
+
+    // If already installed (standalone), hide banner
+    window.addEventListener('appinstalled', () => {
+      banner.hidden = true;
+      localStorage.setItem('pwaInstallDismissed', '1');
+    });
+  }
+
+  dismissBtn.addEventListener('click', () => {
+    banner.hidden = true;
+    // Remember for 7 days
+    localStorage.setItem('pwaInstallDismissed', Date.now().toString());
+  });
+
+  // Reset dismissal after 7 days so they see it again
+  const dismissed = localStorage.getItem('pwaInstallDismissed');
+  if(dismissed && dismissed !== '1'){
+    const sevenDays = 7 * 24 * 60 * 60 * 1000;
+    if(Date.now() - parseInt(dismissed) > sevenDays){
+      localStorage.removeItem('pwaInstallDismissed');
+    }
+  }
+})();
 </script>
 </body>
 </html>
