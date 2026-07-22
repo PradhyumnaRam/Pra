@@ -36,6 +36,25 @@
   .btn-ghost{background:transparent;border-color:var(--brass);color:var(--ink);}
   .btn-ghost:hover{background:var(--sandal);}
   .btn-sm{padding:.5em 1.1em;font-size:.84rem;}
+  /* Purohit nav dropdown */
+  .pur-nav-wrap{position:relative;display:inline-flex;align-items:center;}
+  .pur-nav-btn{display:inline-flex;align-items:center;gap:.3em;
+    font-family:var(--body);font-size:.88rem;font-weight:800;
+    color:var(--kumkum);background:none;border:none;cursor:pointer;padding:.2em 0;}
+  .pur-nav-btn .chev{font-size:.65rem;transition:transform .2s;}
+  .pur-nav-btn.open .chev{transform:rotate(180deg);}
+  .pur-nav-dd{display:none;position:absolute;top:calc(100% + 10px);right:0;
+    background:var(--parchment);border:1px solid var(--hair);border-radius:4px;
+    box-shadow:0 8px 28px -8px rgba(42,26,16,.3);min-width:200px;z-index:500;overflow:hidden;}
+  .pur-nav-dd.open{display:block;animation:ddslide .18s ease;}
+  @keyframes ddslide{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+  .pur-nav-dd a,.pur-nav-dd button{display:flex;align-items:center;gap:.55em;
+    width:100%;padding:11px 16px;font-family:var(--body);font-size:.88rem;font-weight:700;
+    color:var(--ink);background:none;border:none;border-bottom:1px solid var(--hair);
+    cursor:pointer;text-decoration:none;transition:.12s;text-align:left;}
+  .pur-nav-dd a:last-child,.pur-nav-dd button:last-child{border-bottom:none;}
+  .pur-nav-dd a:hover,.pur-nav-dd button:hover{background:var(--sandal);color:var(--kumkum);}
+  .pur-nav-dd .dd-out{color:var(--kumkum);}
 
   /* login */
   .login-wrap{max-width:410px;margin:64px auto;}
@@ -138,11 +157,7 @@
 <header>
   <div class="wrap bar">
     <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
-    <nav class="links" id="purohitNav" hidden>
-      <span id="purohitNavName" style="font-family:var(--display);font-size:1rem;color:var(--ink-soft);"></span>
-      <a href="purohit-profile-edit.html" style="font-weight:700;color:var(--ink-soft);font-size:.88rem;">My Profile</a>
-      <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign out</button>
-    </nav>
+    <div id="purohitNavSlot"></div>
   </div>
 </header>
 
@@ -284,8 +299,36 @@ async function openDashboard(user){
   }
   PUROHIT=p;
   $('who').textContent=p.name;
-  $('purohitNav').hidden=false;
-  $('purohitNavName').textContent=`Namaste, ${p.name.split(' ')[0]}`;
+
+  // Build purohit nav dropdown
+  const slot = $('purohitNavSlot');
+  const firstName = p.name.split(' ')[0];
+  const wrap = document.createElement('div');
+  wrap.className = 'pur-nav-wrap';
+  const btn = document.createElement('button');
+  btn.className = 'pur-nav-btn';
+  btn.innerHTML = `Namaste, ${firstName} <span class="chev">▾</span>`;
+  const dd = document.createElement('div');
+  dd.className = 'pur-nav-dd';
+  dd.innerHTML =
+    `<a href="purohit-profile-edit.html">👤 My Profile</a>` +
+    `<button class="dd-out" id="purohitSignOutBtn">↪ Sign out</button>`;
+  wrap.appendChild(btn); wrap.appendChild(dd);
+  slot.innerHTML = ''; slot.appendChild(wrap);
+
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    btn.classList.toggle('open');
+    dd.classList.toggle('open');
+  });
+  document.addEventListener('click', () => {
+    btn.classList.remove('open'); dd.classList.remove('open');
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key==='Escape'){ btn.classList.remove('open'); dd.classList.remove('open'); }
+  });
+  $('purohitSignOutBtn').addEventListener('click', doLogout);
+
   $('dashView').hidden=false;
   await refresh();
   // Calendar timing fix: wait for browser to fully paint the visible dashboard
@@ -639,7 +682,7 @@ document.querySelectorAll('.pw-toggle').forEach(btn=>{
     else{ input.type='password'; btn.textContent='👁'; }
   });
 });
-$('logoutBtn').addEventListener('click',doLogout);
+// Logout is handled by the dropdown button built in openDashboard
 $('prevM').addEventListener('click',()=>{viewM--;if(viewM<0){viewM=11;viewY--;}renderCalendar();});
 $('nextM').addEventListener('click',()=>{viewM++;if(viewM>11){viewM=0;viewY++;}renderCalendar();});
 boot();

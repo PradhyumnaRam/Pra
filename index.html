@@ -238,31 +238,59 @@
     *{scroll-behavior:auto;}
   }
 
-  /* Mobile menu - proper toggle */
+  /* Mobile menu */
   @media(max-width:900px){
-    nav.links.mobile-open{
-      display:flex !important;
-      position:fixed;
-      top:72px;
-      left:0;right:0;bottom:0;
-      flex-direction:column;
-      background:var(--parchment);
-      padding:24px;
-      gap:1rem;
-      border-top:1px solid var(--hair);
-      z-index:100;
-      overflow-y:auto;
-    }
-    nav.links.mobile-open a{
-      padding:14px 8px;
-      font-size:1.05rem;
-      border-bottom:1px solid var(--hair);
-    }
-    .menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg);}
-    .menu-btn.active span:nth-child(2){opacity:0;}
-    .menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
-    .menu-btn span{transition:transform .2s, opacity .2s;}
+    nav.links{display:none !important;}
+    .menu-btn{display:block;}
+    .desktop-cta{display:none;}
   }
+  /* Full screen mobile overlay - appended to body by JS */
+  .mobile-overlay{
+    display:none;
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    background:var(--parchment);
+    z-index:9999;
+    flex-direction:column;
+    overflow-y:auto;
+  }
+  .mobile-overlay.open{display:flex;}
+  .mobile-overlay-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;height:70px;border-bottom:1px solid var(--hair);
+    flex-shrink:0;
+  }
+  .mobile-overlay-head .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
+  .mobile-overlay-head .brand em{color:var(--kumkum);font-style:normal;}
+  .mobile-overlay-head .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));
+    color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .mobile-close-btn{background:none;border:0;font-size:2rem;cursor:pointer;color:var(--ink);
+    width:44px;height:44px;display:flex;align-items:center;justify-content:center;line-height:1;}
+  .mobile-nav-links{display:flex;flex-direction:column;padding:16px 0;flex:1;}
+  .mobile-nav-links a,
+  .mobile-nav-links button{
+    display:flex;align-items:center;gap:.6em;
+    padding:18px 28px;
+    font-family:var(--body);font-size:1.1rem;font-weight:700;
+    color:var(--ink);border:none;background:none;
+    border-bottom:1px solid var(--hair);
+    text-decoration:none;cursor:pointer;width:100%;text-align:left;
+    transition:background .12s;
+  }
+  .mobile-nav-links a:hover,
+  .mobile-nav-links button:hover{background:var(--sandal);}
+  .mobile-nav-links .mobile-username{
+    font-family:var(--display);font-size:1.3rem;color:var(--kumkum);
+    padding:20px 28px 16px;border-bottom:2px solid var(--kumkum);
+    display:block;
+  }
+  .mobile-nav-links .mobile-signout{color:var(--kumkum);}
+  .mobile-nav-divider{height:1px;background:var(--brass);margin:8px 28px;opacity:.3;}
+  .menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+  .menu-btn.active span:nth-child(2){opacity:0;}
+  .menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+  .menu-btn span{transition:transform .2s, opacity .2s;}
 
   /* Home page mobile improvements */
   @media(max-width:600px){
@@ -631,37 +659,91 @@ document.getElementById('nextM').addEventListener('click',()=>{
 render();
 
 /* mobile menu (simple reveal) */
-// --- Mobile menu toggle ---
+// --- Mobile menu overlay ---
 (function(){
-  const btn = document.querySelector('.menu-btn');
-  const nav = document.querySelector('nav.links');
-  if(!btn || !nav) return;
+  const menuBtn = document.querySelector('.menu-btn');
+  if(!menuBtn) return;
+
+  // Build the overlay element once
+  const overlay = document.createElement('div');
+  overlay.className = 'mobile-overlay';
+  overlay.innerHTML = `
+    <div class="mobile-overlay-head">
+      <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+      <button class="mobile-close-btn" aria-label="Close menu">&#x2715;</button>
+    </div>
+    <div class="mobile-nav-links" id="mobileNavLinks">
+      <a href="services.html">Ceremonies</a>
+      <a href="purohits.html">Purohits</a>
+      <a href="purohit-login.html">Purohit login</a>
+      <div class="mobile-nav-divider"></div>
+      <div id="mobileAuthSection"></div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const closeBtn = overlay.querySelector('.mobile-close-btn');
 
   function openMenu(){
-    nav.classList.add('mobile-open');
-    btn.classList.add('active');
-    btn.setAttribute('aria-expanded','true');
-    document.body.style.overflow='hidden';
+    overlay.classList.add('open');
+    menuBtn.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    buildMobileAuth();
   }
   function closeMenu(){
-    nav.classList.remove('mobile-open');
-    btn.classList.remove('active');
-    btn.setAttribute('aria-expanded','false');
-    document.body.style.overflow='';
+    overlay.classList.remove('open');
+    menuBtn.classList.remove('active');
+    document.body.style.overflow = '';
   }
-  btn.addEventListener('click',(e)=>{
+
+  menuBtn.addEventListener('click', e => {
     e.stopPropagation();
-    if(nav.classList.contains('mobile-open')) closeMenu();
-    else openMenu();
+    overlay.classList.contains('open') ? closeMenu() : openMenu();
   });
-  // Close when clicking a nav link
-  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
-  // Close when clicking outside
-  document.addEventListener('click',(e)=>{
-    if(nav.classList.contains('mobile-open') && !nav.contains(e.target) && !btn.contains(e.target)) closeMenu();
-  });
-  // Close on Escape
-  document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeMenu(); });
+  closeBtn.addEventListener('click', closeMenu);
+  // Close when any link inside is tapped
+  overlay.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
+
+  // Build auth section based on login state
+  async function buildMobileAuth(){
+    const section = document.getElementById('mobileAuthSection');
+    section.innerHTML = '';
+    try{
+      const { data:{ session } } = await db.auth.getSession();
+      if(!session){
+        const a = document.createElement('a');
+        a.href = 'family-login.html';
+        a.innerHTML = '🔑 Sign in';
+        a.addEventListener('click', ()=>{
+          localStorage.setItem('redirectAfterLogin', location.href);
+          closeMenu();
+        });
+        section.appendChild(a);
+      } else {
+        let firstName = '';
+        try{
+          const { data:prof } = await db.from('family_profiles')
+            .select('name').eq('user_id', session.user.id).maybeSingle();
+          firstName = prof?.name?.split(' ')[0] || session.user.email.split('@')[0];
+        } catch(e){ firstName = session.user.email.split('@')[0]; }
+
+        section.innerHTML =
+          '<span class="mobile-username">Namaste, ' + firstName + '</span>' +
+          '<a href="family-profile.html">👤 My Profile</a>' +
+          '<a href="my-bookings.html">🗓️ My Bookings</a>' +
+          '<button class="mobile-signout" id="mobileSOBtn">↪ Sign out</button>';
+
+        // Close on link click
+        section.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+        document.getElementById('mobileSOBtn').addEventListener('click', async () => {
+          await db.auth.signOut();
+          location.href = 'index.html';
+        });
+      }
+    } catch(e){
+      section.innerHTML = '<a href="family-login.html">Sign in</a>';
+    }
+  }
 })();
 
 /* language switching */
