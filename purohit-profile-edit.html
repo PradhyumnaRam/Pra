@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Profile — e-Purohita</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#B01E24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="e-Purohita">
+  <link rel="apple-touch-icon" href="/android-chrome-192x192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
@@ -68,6 +74,14 @@
   .tags{display:flex;flex-wrap:wrap;gap:.4rem;}
   .tag{font-size:.78rem;font-weight:700;padding:.3em .7em;border-radius:30px;
     background:var(--sandal);border:1px solid var(--hair);color:var(--ink-soft);}
+  /* Ceremony picker */
+  .cer-actions{display:flex;gap:.5rem;margin-bottom:10px;}
+  .cer-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;}
+  .cer-item{display:flex;align-items:center;gap:.5rem;padding:8px 10px;border-radius:4px;
+    background:var(--parchment);border:1px solid var(--hair);cursor:pointer;transition:.14s;}
+  .cer-item:hover{border-color:var(--brass);background:var(--sandal);}
+  .cer-item input[type=checkbox]{accent-color:var(--kumkum);width:15px;height:15px;flex-shrink:0;cursor:pointer;}
+  .cer-item label{font-size:.88rem;font-weight:600;cursor:pointer;color:var(--ink);}
   .msg{display:none;border-radius:3px;padding:.5rem .8rem;font-size:.83rem;font-weight:700;margin-top:.6rem;}
   .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
   .msg.ok{display:block;background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
@@ -130,12 +144,6 @@
         <div class="field-val" id="dispLanguages">—</div>
         <div></div>
       </div>
-
-      <div class="field-row">
-        <div class="field-lbl">Specializations</div>
-        <div class="tags" id="dispSpecs"></div>
-        <div></div>
-      </div>
     </div>
 
     <!-- Editable fields -->
@@ -162,6 +170,19 @@
         <div class="field-lbl">Bio</div>
         <div class="edit-field">
           <textarea class="fi" id="editBio" placeholder="Tell families about your training, lineage and the ceremonies you specialise in…"></textarea>
+        </div>
+        <div></div>
+      </div>
+
+      <div class="field-row" style="align-items:start;">
+        <div class="field-lbl" style="padding-top:.3rem;">Ceremonies</div>
+        <div>
+          <p style="font-size:.82rem;color:var(--ink-soft);margin:0 0 10px;">Select the ceremonies you can perform. This is shown to families when they book.</p>
+          <div class="cer-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="selectAllCer">Select all</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="selectNoneCer">Select none</button>
+          </div>
+          <div id="cerPickerGrid" class="cer-picker-grid"></div>
         </div>
         <div></div>
       </div>
@@ -205,18 +226,41 @@ async function load(){
   $('dispPhone').textContent    = p.phone || '—';
   $('dispLanguages').textContent = (p.languages||[]).join(', ') || '—';
 
-  const specsEl = $('dispSpecs');
-  (p.specializations||[]).forEach(s=>{
-    const span = document.createElement('span');
-    span.className = 'tag';
-    span.textContent = s;
-    specsEl.appendChild(span);
-  });
-  if(!(p.specializations||[]).length) specsEl.textContent = '—';
+  if(!(p.specializations||[]).length){ /* specs shown in picker below */ }
 
   $('editLocation').value   = p.location || '';
   $('editExperience').value = p.experience_years || '';
   $('editBio').value        = p.bio || '';
+
+  // Load all ceremonies and render picker
+  const { data:allCer } = await db.from('ceremonies')
+    .select('id,name').eq('is_active',true).order('sort_order');
+  const currentSpecs = p.specializations || [];
+  const grid = $('cerPickerGrid');
+  grid.innerHTML = '';
+  (allCer||[]).forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'cer-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.id = 'cer_'+c.id; cb.value = c.name;
+    cb.checked = currentSpecs.includes(c.name);
+    const lbl = document.createElement('label');
+    lbl.htmlFor = 'cer_'+c.id; lbl.textContent = c.name;
+    item.appendChild(cb); item.appendChild(lbl);
+    // Click anywhere on item toggles checkbox
+    item.addEventListener('click', e => {
+      if(e.target !== cb) cb.checked = !cb.checked;
+    });
+    grid.appendChild(item);
+  });
+
+  // Select all / none
+  $('selectAllCer').addEventListener('click', () => {
+    grid.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
+  });
+  $('selectNoneCer').addEventListener('click', () => {
+    grid.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+  });
 
   // Public profile link
   if(p.slug){
@@ -234,10 +278,15 @@ $('saveProfileBtn').addEventListener('click', async () => {
   btn.disabled = true; btn.textContent = 'Saving…';
   msg.className = 'msg';
 
+  const selectedCers = Array.from(
+    document.querySelectorAll('#cerPickerGrid input[type=checkbox]:checked')
+  ).map(cb => cb.value);
+
   const updates = {
     location:         $('editLocation').value.trim() || null,
     experience_years: parseInt($('editExperience').value) || null,
-    bio:              $('editBio').value.trim() || null
+    bio:              $('editBio').value.trim() || null,
+    specializations:  selectedCers
   };
 
   const { error } = await db.from('purohits')
@@ -261,6 +310,15 @@ $('signOutBtn').addEventListener('click', signOut);
 $('navSignOut').addEventListener('click', async e => { e.preventDefault(); await signOut(); });
 
 load();
+</script>
+<script>
+if("serviceWorker" in navigator && location.hostname !== "localhost" && !location.hostname.includes("claudeusercontent")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js")
+      .then(r => console.log("SW registered:", r.scope))
+      .catch(e => console.log("SW failed:", e));
+  });
+}
 </script>
 </body>
 </html>

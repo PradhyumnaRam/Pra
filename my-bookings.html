@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Bookings — e-Purohita</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#B01E24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="e-Purohita">
+  <link rel="apple-touch-icon" href="/android-chrome-192x192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
@@ -451,6 +457,15 @@ async function load(){
 }
 
 load();
+</script>
+<script>
+if("serviceWorker" in navigator && location.hostname !== "localhost" && !location.hostname.includes("claudeusercontent")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js")
+      .then(r => console.log("SW registered:", r.scope))
+      .catch(e => console.log("SW failed:", e));
+  });
+}
 </script>
 </body>
 </html>
