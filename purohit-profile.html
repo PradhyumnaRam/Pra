@@ -27,7 +27,7 @@
   .wrap{max-width:1140px;margin:0 auto;padding:0 24px;}
   .eyebrow{font-family:var(--body);font-weight:700;text-transform:uppercase;letter-spacing:.24em;font-size:.72rem;color:var(--kumkum);display:inline-flex;align-items:center;gap:.6em;}
   .eyebrow .om{font-family:var(--sans-skt);font-size:1.05rem;letter-spacing:0;color:var(--brass);}
-  header{position:sticky;top:0;z-index:40;background:rgba(246,237,214,.86);backdrop-filter:blur(9px);border-bottom:1px solid var(--hair);}
+  header{position:sticky;top:0;z-index:40;background:rgba(246,237,214,.97);border-bottom:1px solid var(--hair);}
   .bar{display:flex;align-items:center;justify-content:space-between;height:72px;}
   .brand{display:flex;align-items:center;gap:.62rem;font-family:var(--display);font-size:1.42rem;letter-spacing:.02em;}
   .brand .mark{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);font-size:1.1rem;line-height:1;box-shadow:0 0 0 3px rgba(156,122,46,.35);}
@@ -145,31 +145,59 @@
   @media(max-width:900px){nav.links{display:none;}.menu-btn{display:block;}.cols{grid-template-columns:1fr;gap:34px;}.book{position:static;}.foot-grid{grid-template-columns:1fr 1fr;}}
   @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;}}
 
-  /* Mobile menu - proper toggle */
+  /* Mobile menu */
   @media(max-width:900px){
-    nav.links.mobile-open{
-      display:flex !important;
-      position:fixed;
-      top:72px;
-      left:0;right:0;bottom:0;
-      flex-direction:column;
-      background:var(--parchment);
-      padding:24px;
-      gap:1rem;
-      border-top:1px solid var(--hair);
-      z-index:100;
-      overflow-y:auto;
-    }
-    nav.links.mobile-open a{
-      padding:14px 8px;
-      font-size:1.05rem;
-      border-bottom:1px solid var(--hair);
-    }
-    .menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg);}
-    .menu-btn.active span:nth-child(2){opacity:0;}
-    .menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
-    .menu-btn span{transition:transform .2s, opacity .2s;}
+    nav.links{display:none !important;}
+    .menu-btn{display:block;}
+    .desktop-cta{display:none;}
   }
+  /* Full screen mobile overlay - appended to body by JS */
+  .mobile-overlay{
+    display:none;
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    background:var(--parchment);
+    z-index:9999;
+    flex-direction:column;
+    overflow-y:auto;
+  }
+  .mobile-overlay.open{display:flex;}
+  .mobile-overlay-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;height:70px;border-bottom:1px solid var(--hair);
+    flex-shrink:0;
+  }
+  .mobile-overlay-head .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
+  .mobile-overlay-head .brand em{color:var(--kumkum);font-style:normal;}
+  .mobile-overlay-head .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));
+    color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  .mobile-close-btn{background:none;border:0;font-size:2rem;cursor:pointer;color:var(--ink);
+    width:44px;height:44px;display:flex;align-items:center;justify-content:center;line-height:1;}
+  .mobile-nav-links{display:flex;flex-direction:column;padding:16px 0;flex:1;}
+  .mobile-nav-links a,
+  .mobile-nav-links button{
+    display:flex;align-items:center;gap:.6em;
+    padding:18px 28px;
+    font-family:var(--body);font-size:1.1rem;font-weight:700;
+    color:var(--ink);border:none;background:none;
+    border-bottom:1px solid var(--hair);
+    text-decoration:none;cursor:pointer;width:100%;text-align:left;
+    transition:background .12s;
+  }
+  .mobile-nav-links a:hover,
+  .mobile-nav-links button:hover{background:var(--sandal);}
+  .mobile-nav-links .mobile-username{
+    font-family:var(--display);font-size:1.3rem;color:var(--kumkum);
+    padding:20px 28px 16px;border-bottom:2px solid var(--kumkum);
+    display:block;
+  }
+  .mobile-nav-links .mobile-signout{color:var(--kumkum);}
+  .mobile-nav-divider{height:1px;background:var(--brass);margin:8px 28px;opacity:.3;}
+  .menu-btn.active span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+  .menu-btn.active span:nth-child(2){opacity:0;}
+  .menu-btn.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+  .menu-btn span{transition:transform .2s, opacity .2s;}
 
   /* Mobile calendar responsive */
   @media(max-width:600px){
@@ -437,15 +465,26 @@ async function init(){
     cerSelect.appendChild(o);
   });
 
-  // 4. If logged in as a family, load their profile to pre-fill the modal
+  // 4. Pre-fill booking modal — works for both family users AND purohits booking as users
   const { data:{ session } } = await db.auth.getSession();
   if(session){
+    // Try family profile first
     const { data:profile } = await db.from('family_profiles')
       .select('name,phone').eq('user_id', session.user.id).maybeSingle();
     if(profile){
       FAMILY_PROFILE = profile;
       document.getElementById('bkName').value = profile.name || '';
       document.getElementById('bkPhone').value = profile.phone || '';
+    } else {
+      // Option A: purohit booking as user — fall back to purohit profile details
+      const { data:purohitProfile } = await db.from('purohits')
+        .select('name,phone').eq('user_id', session.user.id).maybeSingle();
+      if(purohitProfile){
+        // Use purohit name/phone as fallback — create a synthetic profile object
+        FAMILY_PROFILE = { name: purohitProfile.name, phone: purohitProfile.phone.replace(/\D/g,'').slice(-10) };
+        document.getElementById('bkName').value = purohitProfile.name || '';
+        document.getElementById('bkPhone').value = purohitProfile.phone.replace(/\D/g,'').slice(-10) || '';
+      }
     }
   }
 
@@ -711,37 +750,111 @@ function showBkErr(text){
 
 $('prevM').addEventListener('click',()=>{viewM--;if(viewM<0){viewM=11;viewY--;}render();});
 $('nextM').addEventListener('click',()=>{viewM++;if(viewM>11){viewM=0;viewY++;}render();});
-// --- Mobile menu toggle ---
+// --- Mobile menu overlay ---
 (function(){
-  const btn = document.querySelector('.menu-btn');
-  const nav = document.querySelector('nav.links');
-  if(!btn || !nav) return;
+  const menuBtn = document.querySelector('.menu-btn');
+  if(!menuBtn) return;
+
+  // Build the overlay element once
+  const overlay = document.createElement('div');
+  overlay.className = 'mobile-overlay';
+  overlay.innerHTML = `
+    <div class="mobile-overlay-head">
+      <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
+      <button class="mobile-close-btn" aria-label="Close menu">&#x2715;</button>
+    </div>
+    <div class="mobile-nav-links" id="mobileNavLinks">
+      <a href="services.html">Ceremonies</a>
+      <a href="purohits.html">Purohits</a>
+      <a href="purohit-login.html">Purohit login</a>
+      <div class="mobile-nav-divider"></div>
+      <div id="mobileAuthSection"></div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const closeBtn = overlay.querySelector('.mobile-close-btn');
 
   function openMenu(){
-    nav.classList.add('mobile-open');
-    btn.classList.add('active');
-    btn.setAttribute('aria-expanded','true');
-    document.body.style.overflow='hidden';
+    overlay.classList.add('open');
+    menuBtn.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    buildMobileAuth();
   }
   function closeMenu(){
-    nav.classList.remove('mobile-open');
-    btn.classList.remove('active');
-    btn.setAttribute('aria-expanded','false');
-    document.body.style.overflow='';
+    overlay.classList.remove('open');
+    menuBtn.classList.remove('active');
+    document.body.style.overflow = '';
   }
-  btn.addEventListener('click',(e)=>{
+
+  menuBtn.addEventListener('click', e => {
     e.stopPropagation();
-    if(nav.classList.contains('mobile-open')) closeMenu();
-    else openMenu();
+    overlay.classList.contains('open') ? closeMenu() : openMenu();
   });
-  // Close when clicking a nav link
-  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
-  // Close when clicking outside
-  document.addEventListener('click',(e)=>{
-    if(nav.classList.contains('mobile-open') && !nav.contains(e.target) && !btn.contains(e.target)) closeMenu();
-  });
-  // Close on Escape
-  document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeMenu(); });
+  closeBtn.addEventListener('click', closeMenu);
+  // Close when any link inside is tapped
+  overlay.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
+
+  // Build auth section based on login state
+  async function buildMobileAuth(){
+    const section = document.getElementById('mobileAuthSection');
+    if(!section) return;
+    section.innerHTML = '';
+    overlay.querySelectorAll('a[href="purohit-login.html"]').forEach(a => a.hidden = true);
+
+    try{
+      const { data:{ session } } = await db.auth.getSession();
+      if(!session){
+        overlay.querySelectorAll('a[href="purohit-login.html"]').forEach(a => a.hidden = false);
+        const a = document.createElement('a');
+        a.href = 'family-login.html';
+        a.innerHTML = '🔑 Sign in';
+        a.addEventListener('click', ()=>{
+          localStorage.setItem('redirectAfterLogin', location.href);
+          closeMenu();
+        });
+        section.appendChild(a);
+        return;
+      }
+
+      // Check purohit
+      const { data:purohitRow } = await db.from('purohits')
+        .select('id,name').eq('user_id', session.user.id).maybeSingle();
+
+      if(purohitRow){
+        section.innerHTML =
+          '<span class="mobile-username">Namaste, ' + purohitRow.name.split(' ')[0] + '</span>' +
+          '<a href="purohit-login.html">📋 Dashboard</a>' +
+          '<a href="purohit-profile-edit.html">👤 My Profile</a>' +
+          '<button class="mobile-signout" id="mobileSOBtn">↪ Sign out</button>';
+        section.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+        document.getElementById('mobileSOBtn').addEventListener('click', async () => {
+          await db.auth.signOut(); location.href='index.html';
+        });
+        return;
+      }
+
+      // Family
+      let firstName = '';
+      try{
+        const { data:prof } = await db.from('family_profiles')
+          .select('name').eq('user_id', session.user.id).maybeSingle();
+        firstName = prof?.name?.split(' ')[0] || session.user.email.split('@')[0];
+      } catch(e){ firstName = session.user.email.split('@')[0]; }
+
+      section.innerHTML =
+        '<span class="mobile-username">Namaste, ' + firstName + '</span>' +
+        '<a href="family-profile.html">👤 My Profile</a>' +
+        '<a href="my-bookings.html">🗓️ My Bookings</a>' +
+        '<button class="mobile-signout" id="mobileSOBtn">↪ Sign out</button>';
+      section.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+      document.getElementById('mobileSOBtn').addEventListener('click', async () => {
+        await db.auth.signOut(); location.href='index.html';
+      });
+    } catch(e){
+      section.innerHTML = '<a href="family-login.html">Sign in</a>';
+    }
+  }
 })();
 
 const langSel=document.getElementById('langSel');
@@ -785,7 +898,6 @@ init();
   const navSlot = document.getElementById('navAuthSlot');
   if(!navSlot) return;
 
-  // Inject dropdown CSS
   if(!document.getElementById('navDropCSS')){
     const st = document.createElement('style');
     st.id = 'navDropCSS';
@@ -798,70 +910,68 @@ init();
       .nav-user-btn.open .chev{transform:rotate(180deg);}
       .nav-dropdown{display:none;position:absolute;top:calc(100% + 10px);right:0;
         background:var(--parchment);border:1px solid var(--hair);border-radius:4px;
-        box-shadow:0 8px 28px -8px rgba(42,26,16,.3);min-width:190px;z-index:500;overflow:hidden;}
-      .nav-dropdown.open{display:block;animation:ddslide .18s ease;}
-      @keyframes ddslide{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+        box-shadow:0 8px 28px -8px rgba(42,26,16,.3);min-width:200px;z-index:500;overflow:hidden;}
+      .nav-dropdown.open{display:block;}
       .nav-dropdown a,.nav-dropdown button{display:flex;align-items:center;gap:.55em;
         width:100%;padding:11px 16px;font-family:var(--body);font-size:.88rem;font-weight:700;
         color:var(--ink);background:none;border:none;border-bottom:1px solid var(--hair);
         cursor:pointer;text-decoration:none;transition:.12s;text-align:left;}
       .nav-dropdown a:last-child,.nav-dropdown button:last-child{border-bottom:none;}
       .nav-dropdown a:hover,.nav-dropdown button:hover{background:var(--sandal);color:var(--kumkum);}
-      .nav-dd-signout{color:var(--kumkum) !important;}
+      .nav-dd-out{color:var(--kumkum)!important;}
     `;
     document.head.appendChild(st);
   }
 
   const { data:{ session } } = await db.auth.getSession();
 
+  function hidePurohitLogin(){
+    document.querySelectorAll('a[href="purohit-login.html"]').forEach(a=>a.hidden=true);
+  }
+
+  function makeDropdown(label, items){
+    const wrap=document.createElement('div'); wrap.className='nav-user-wrap';
+    const btn=document.createElement('button'); btn.className='nav-user-btn';
+    btn.innerHTML=label+' <span class="chev">▾</span>';
+    const dd=document.createElement('div'); dd.className='nav-dropdown';
+    dd.innerHTML=items;
+    wrap.appendChild(btn); wrap.appendChild(dd);
+    navSlot.innerHTML=''; navSlot.appendChild(wrap);
+    btn.addEventListener('click',e=>{e.stopPropagation();btn.classList.toggle('open');dd.classList.toggle('open');});
+    document.addEventListener('click',()=>{btn.classList.remove('open');dd.classList.remove('open');});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'){btn.classList.remove('open');dd.classList.remove('open');}});
+    return dd;
+  }
+
   if(!session){
-    // Show sign in link, save current page on click
-    navSlot.innerHTML = '<a href="family-login.html" id="navSignInLink" style="font-weight:800;font-size:.88rem;color:var(--ink-soft);">Sign in</a>';
-    navSlot.querySelector('#navSignInLink').addEventListener('click', ()=>{
-      localStorage.setItem('redirectAfterLogin', location.href);
-    });
+    navSlot.innerHTML='<a href="family-login.html" id="navSignIn" style="font-weight:800;font-size:.88rem;color:var(--ink-soft);">Sign in</a>';
+    document.getElementById('navSignIn').addEventListener('click',()=>{localStorage.setItem('redirectAfterLogin',location.href);});
     return;
   }
 
-  // Get first name from family_profiles
-  let firstName = '';
-  try{
-    const { data:prof } = await db.from('family_profiles')
-      .select('name').eq('user_id', session.user.id).maybeSingle();
-    firstName = prof?.name?.split(' ')[0] || session.user.email.split('@')[0];
-  } catch(e){
-    firstName = session.user.email.split('@')[0];
+  hidePurohitLogin();
+
+  // Check if purohit
+  const {data:pr,error:prErr}=await db.from('purohits').select('id,name').eq('user_id',session.user.id).maybeSingle();
+  if(prErr) console.warn('Purohit check error:',prErr.message);
+  if(pr){
+    const dd=makeDropdown('Namaste, '+pr.name.split(' ')[0],
+      '<a href="purohit-login.html">📋 Dashboard</a>'+
+      '<a href="purohit-profile-edit.html">👤 My Profile</a>'+
+      '<button class="nav-dd-out" id="navOut">↪ Sign out</button>');
+    dd.querySelector('#navOut').addEventListener('click',async()=>{await db.auth.signOut();location.href='index.html';});
+    return;
   }
 
-  // Build dropdown
-  const wrap = document.createElement('div');
-  wrap.className = 'nav-user-wrap';
-  const btn = document.createElement('button');
-  btn.className = 'nav-user-btn';
-  btn.innerHTML = 'Namaste, ' + firstName + ' <span class="chev">▾</span>';
-  const dd = document.createElement('div');
-  dd.className = 'nav-dropdown';
-  dd.innerHTML =
-    '<a href="family-profile.html">👤 My Profile</a>' +
-    '<a href="my-bookings.html">🗓️ My Bookings</a>' +
-    '<button class="nav-dd-signout" id="navDDSignOut">↪ Sign out</button>';
-  wrap.appendChild(btn); wrap.appendChild(dd);
-  navSlot.innerHTML = ''; navSlot.appendChild(wrap);
-
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    btn.classList.toggle('open');
-    dd.classList.toggle('open');
-  });
-  document.addEventListener('click', () => {
-    btn.classList.remove('open'); dd.classList.remove('open');
-  });
-  document.addEventListener('keydown', e => {
-    if(e.key==='Escape'){ btn.classList.remove('open'); dd.classList.remove('open'); }
-  });
-  document.getElementById('navDDSignOut').addEventListener('click', async () => {
-    await db.auth.signOut(); location.href='index.html';
-  });
+  // Family user
+  let name='';
+  try{const{data:p}=await db.from('family_profiles').select('name').eq('user_id',session.user.id).maybeSingle();name=p?.name?.split(' ')[0]||session.user.email.split('@')[0];}
+  catch(e){name=session.user.email.split('@')[0];}
+  const dd=makeDropdown('Namaste, '+name,
+    '<a href="family-profile.html">👤 My Profile</a>'+
+    '<a href="my-bookings.html">🗓️ My Bookings</a>'+
+    '<button class="nav-dd-out" id="navOut">↪ Sign out</button>');
+  dd.querySelector('#navOut').addEventListener('click',async()=>{await db.auth.signOut();location.href='index.html';});
 })();
 
 </script>
