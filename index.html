@@ -230,15 +230,21 @@
     .hero-grid{grid-template-columns:1fr;gap:12px;padding:48px 0 60px;}
     .mandala-wrap{order:-1;max-width:320px;margin:0 auto;}
     .cere-grid{grid-template-columns:repeat(2,1fr);}
-  /* Also force mobile layout when running as installed PWA */
-  @media(display-mode: standalone){
-    nav.links{display:none !important;}
-    .menu-btn{display:block !important;}
-    .desktop-cta{display:none !important;}
-  }
     .steps{grid-template-columns:repeat(2,1fr);}
     .cal-layout{grid-template-columns:1fr;gap:34px;}
     .foot-grid{grid-template-columns:1fr 1fr;}
+  }
+  /* Force mobile layout when running as installed PWA (any viewport width) */
+  @media all and (display-mode: standalone){
+    nav.links{display:none !important;}
+    .menu-btn{display:block !important;}
+    .desktop-cta{display:none !important;}
+    .hero-grid{grid-template-columns:1fr !important;}
+    .mandala-wrap{order:-1;max-width:320px;margin:0 auto;}
+    .cere-grid{grid-template-columns:repeat(2,1fr) !important;}
+    .steps{grid-template-columns:repeat(2,1fr) !important;}
+    .cal-layout{grid-template-columns:1fr !important;gap:24px !important;}
+    .foot-grid{grid-template-columns:1fr 1fr !important;}
   }
   @media(max-width:540px){
     .cere-grid{grid-template-columns:1fr;}
@@ -354,7 +360,7 @@
 
 <!-- Install App Modal (shown only when user clicks Install App) -->
 <div id="installModal" style="
-  display:none;position:fixed;inset:0;background:rgba(42,26,16,.6);z-index:9999;
+  display:none;position:fixed;inset:0;background:rgba(42,26,16,.6);z-index:10001;
   align-items:center;justify-content:center;padding:20px;
 ">
   <div style="
@@ -789,7 +795,7 @@ render();
       <a href="purohit-login.html">Purohit login</a>
       <div class="mobile-nav-divider"></div>
       <div id="mobileAuthSection"></div>
-      <button id="mobileInstallBtn" onclick="closeMenu && closeMenu(); setTimeout(()=>window.openInstallModal && window.openInstallModal(),200);" style="
+      <button id="mobileInstallBtn" style="
         display:block;padding:16px 28px;font-family:var(--body);font-size:1.1rem;font-weight:700;
         color:var(--kumkum);background:none;border:none;border-bottom:1px solid var(--hair);
         cursor:pointer;width:100%;text-align:left;
@@ -816,6 +822,16 @@ render();
     overlay.classList.contains('open') ? closeMenu() : openMenu();
   });
   closeBtn.addEventListener('click', closeMenu);
+  // Mobile install button — close menu, then open install modal
+  const mobInstall = overlay.querySelector('#mobileInstallBtn');
+  if(mobInstall){
+    mobInstall.addEventListener('click', () => {
+      closeMenu();
+      setTimeout(() => {
+        if(window.openInstallModal) window.openInstallModal();
+      }, 250);
+    });
+  }
   // Close when any link inside is tapped
   overlay.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
   document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
@@ -992,15 +1008,32 @@ applyTranslations();
 
 </script>
 <script>
-// Force mobile layout if screen is narrow (PWA standalone fix)
+// Force mobile layout for phones (PWA standalone fix)
 (function(){
-  if(window.innerWidth <= 900){
-    const nav = document.querySelector('nav.links');
-    const btn = document.querySelector('.menu-btn');
-    const cta = document.querySelector('.desktop-cta');
-    if(nav) nav.style.display = 'none';
-    if(btn) btn.style.display = 'block';
-    if(cta) cta.style.display = 'none';
+  // Detect mobile via user agent OR narrow viewport
+  const isMobileUA = /mobile|android|iphone|ipod|blackberry|iemobile|opera mini/i.test(navigator.userAgent.toLowerCase());
+  const isNarrow = window.innerWidth <= 900;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+  if(isMobileUA || isNarrow || isStandalone){
+    // Force mobile layout via inline styles (beats CSS specificity issues)
+    const applyMobile = () => {
+      const nav = document.querySelector('nav.links');
+      const btn = document.querySelector('.menu-btn');
+      const cta = document.querySelector('.desktop-cta');
+      if(nav) nav.style.setProperty('display', 'none', 'important');
+      if(btn) btn.style.setProperty('display', 'block', 'important');
+      if(cta) cta.style.setProperty('display', 'none', 'important');
+    };
+    applyMobile();
+    // Re-apply after DOM fully loads (in case async scripts change layout)
+    if(document.readyState === 'loading'){
+      document.addEventListener('DOMContentLoaded', applyMobile);
+    }
+    window.addEventListener('load', applyMobile);
+    // Also apply on resize (viewport changes)
+    window.addEventListener('resize', applyMobile);
   }
 })();
 
@@ -1024,13 +1057,21 @@ if("serviceWorker" in navigator && location.hostname !== "localhost" && !locatio
   const navBtn  = document.getElementById('navInstallBtn');
   const mobBtn  = document.getElementById('mobileInstallBtn');
 
-  // Always show the install button — never hide it
-  if(navBtn) navBtn.style.display = 'inline-block';
-  if(mobBtn) mobBtn.style.display = 'block';
-
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent.toLowerCase());
   // iOS Chrome also can't install PWAs — must use Safari
   const isIOSChrome = isIOS && /crios/i.test(navigator.userAgent.toLowerCase());
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+  // If already running as installed PWA — hide install buttons, nothing to install
+  if(isStandalone){
+    if(navBtn) navBtn.style.display = 'none';
+    if(mobBtn) mobBtn.style.display = 'none';
+  } else {
+    // Not installed — show the buttons
+    if(navBtn) navBtn.style.display = 'inline-block';
+    if(mobBtn) mobBtn.style.display = 'block';
+  }
 
   // Capture Android/Desktop browser install prompt
   let deferredPrompt = null;
@@ -1045,14 +1086,12 @@ if("serviceWorker" in navigator && location.hostname !== "localhost" && !locatio
     document.body.style.overflow = 'hidden';
     if(isIOS){
       // iPhone/iPad — show manual Safari instructions
-      // For iOS Chrome, add a note that Safari must be used
       androidDiv.hidden = true;
       iosDiv.hidden = false;
       alreadyDiv.hidden = true;
-      if(isIOSChrome){
-        const note = document.getElementById('iosChromeNote');
-        if(note) note.hidden = false;
-      }
+      // Show yellow warning ONLY if in Chrome, hide otherwise
+      const note = document.getElementById('iosChromeNote');
+      if(note) note.hidden = !isIOSChrome;
     } else if(deferredPrompt){
       // Android/Desktop Chrome — show one-tap install button
       androidDiv.hidden = false;
