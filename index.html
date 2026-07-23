@@ -439,7 +439,7 @@
         <h1><span data-t="hero_title_1">The right purohit,</span><br><span data-t="hero_title_2">for the right</span> <span class="red" data-t="hero_title_3">muhurta.</span></h1>
         <p class="lede" data-t="hero_lede">Tell us the ceremony and your dates. We match a purohit fluent in your tradition and language, check the auspicious timing, and send the samagri list — so you can be present for the occasion, not the logistics.</p>
         <div class="hero-cta">
-          <a href="#ceremonies" class="btn btn-primary" data-t="book_a_purohit">Book a purohit</a>
+          <a href="purohits.html" class="btn btn-primary" data-t="book_a_purohit">Book a purohit</a>
           <a href="#calendar" class="btn btn-ghost" data-t="hero_im_purohit">I'm a purohit →</a>
         </div>
         <div class="trust">
@@ -515,7 +515,7 @@
         <span class="eyebrow"><span class="om">॥</span> <span data-t="for_purohits">For purohits</span></span>
         <h2 style="font-size:clamp(1.9rem,3.4vw,2.7rem);margin-top:.5rem;"><span data-t="keep_days_free">Keep the days you're free.</span><br><span data-t="block_days_away">Block the days you're away.</span></h2>
         <p style="color:var(--ink-soft);margin-top:1rem;"><span data-t="purohit_intro">Your availability is a panchanga you control. Tap a morning or evening slot to block it, or tap the date to block the whole day. Bookings appear in brass and can't be double-booked — so families only ever see the timings you can actually take.</span></p>
-        <a href="purohit-register.html" class="btn btn-primary" data-t="register_as_purohit">Register as a purohit</a>
+        <a href="purohit-register.html" id="registerPurohitBtn1" class="btn btn-primary" data-t="register_as_purohit">Register as a purohit</a>
         <div class="legend">
           <div class="row"><span class="chip open"></span> <span data-t="open_slot">Open — families can request this slot</span></div>
           <div class="row"><span class="chip blocked"></span> <span data-t="blocked_slot">Blocked — you've marked yourself unavailable</span></div>
@@ -549,7 +549,7 @@
       <span class="eyebrow"><span class="om">॥ शुभम् ॥</span></span>
       <h2 data-t="bring_vidhi">Bring your vidhi to more families</h2>
       <p data-t="join_desc">Set your own timings, choose the ceremonies you perform, and let us handle the enquiries, scheduling and reminders. You keep every rupee of your dakshina.</p>
-      <a href="purohit-register.html" class="btn btn-primary" data-t="register_as_purohit">Register as a purohit</a>
+      <a href="purohit-register.html" id="registerPurohitBtn2" class="btn btn-primary" data-t="register_as_purohit">Register as a purohit</a>
     </div>
   </section>
 
@@ -990,8 +990,16 @@ applyTranslations();
     const dd=makeDropdown('Namaste, '+pr.name.split(' ')[0],
       '<a href="purohit-login.html">📋 Dashboard</a>'+
       '<a href="purohit-profile-edit.html">👤 My Profile</a>'+
+      '<a href="my-bookings.html">🗓️ My Bookings</a>'+
       '<button class="nav-dd-out" id="navOut">↪ Sign out</button>');
     dd.querySelector('#navOut').addEventListener('click',async()=>{await db.auth.signOut();location.href='index.html';});
+    // Hide "Register as purohit" for logged-in purohits (they're already one)
+    const reg1p = document.getElementById('registerPurohitBtn1');
+    const reg2p = document.getElementById('registerPurohitBtn2');
+    const imPurp = document.querySelector('a[data-t="hero_im_purohit"]');
+    if(reg1p) reg1p.style.display = 'none';
+    if(reg2p) reg2p.style.display = 'none';
+    if(imPurp) imPurp.style.display = 'none';
     return;
   }
 
@@ -1004,6 +1012,14 @@ applyTranslations();
     '<a href="my-bookings.html">🗓️ My Bookings</a>'+
     '<button class="nav-dd-out" id="navOut">↪ Sign out</button>');
   dd.querySelector('#navOut').addEventListener('click',async()=>{await db.auth.signOut();location.href='index.html';});
+
+  // Hide "Register as purohit" buttons and "I'm a purohit" for logged-in family
+  const reg1 = document.getElementById('registerPurohitBtn1');
+  const reg2 = document.getElementById('registerPurohitBtn2');
+  const imPur = document.querySelector('a[data-t="hero_im_purohit"]');
+  if(reg1) reg1.style.display = 'none';
+  if(reg2) reg2.style.display = 'none';
+  if(imPur) imPur.style.display = 'none';
 })();
 
 </script>

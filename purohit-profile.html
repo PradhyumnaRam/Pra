@@ -964,6 +964,7 @@ init();
     const dd=makeDropdown('Namaste, '+pr.name.split(' ')[0],
       '<a href="purohit-login.html">📋 Dashboard</a>'+
       '<a href="purohit-profile-edit.html">👤 My Profile</a>'+
+      '<a href="my-bookings.html">🗓️ My Bookings</a>'+
       '<button class="nav-dd-out" id="navOut">↪ Sign out</button>');
     dd.querySelector('#navOut').addEventListener('click',async()=>{await db.auth.signOut();location.href='index.html';});
     return;
