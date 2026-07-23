@@ -66,6 +66,17 @@
   .bk-summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;}
   .bk-chip{font-size:.78rem;font-weight:700;padding:.35em .8em;border-radius:30px;border:1px solid var(--hair);color:var(--ink-soft);}
   .bk-chip b{color:var(--ink);}
+  /* Status tabs */
+  .bk-status-tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--hair);margin:16px 0 4px;}
+  .bk-status-tab{display:inline-flex;align-items:center;gap:.5em;padding:12px 20px;font-family:var(--body);font-size:.9rem;font-weight:700;color:var(--ink-soft);background:transparent;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;cursor:pointer;transition:.16s;}
+  .bk-status-tab:hover{color:var(--ink);background:var(--sandal);}
+  .bk-status-tab.on{color:var(--kumkum);border-bottom-color:var(--kumkum);}
+  .tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 .5em;font-size:.75rem;font-weight:800;background:var(--sandal);color:var(--brass-text);border-radius:30px;}
+  .bk-status-tab.on .tab-count{background:var(--kumkum);color:#F6EDD6;}
+  @media(max-width:600px){
+    .bk-status-tab{padding:10px 14px;font-size:.82rem;}
+    .tab-count{min-width:18px;height:18px;font-size:.7rem;}
+  }
   .bk-card{background:var(--parchment);border:1px solid var(--hair);border-radius:5px;padding:16px 18px;margin-bottom:12px;}
   .bk-card-top{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:10px;}
   .bk-card-title{font-family:var(--display);font-size:1.05rem;}
@@ -164,19 +175,27 @@
     <div class="section">
       <h2>All Bookings</h2>
 
-      <!-- Filters -->
+      <!-- Status Tabs -->
+      <div class="bk-status-tabs" id="bkStatusTabs">
+        <button class="bk-status-tab on" data-status="requested">
+          Requested <span class="tab-count" id="count-requested">0</span>
+        </button>
+        <button class="bk-status-tab" data-status="accepted">
+          Accepted <span class="tab-count" id="count-accepted">0</span>
+        </button>
+        <button class="bk-status-tab" data-status="completed">
+          Completed <span class="tab-count" id="count-completed">0</span>
+        </button>
+        <button class="bk-status-tab" data-status="declined">
+          Declined <span class="tab-count" id="count-declined">0</span>
+        </button>
+        <button class="bk-status-tab" data-status="cancelled">
+          Cancelled <span class="tab-count" id="count-cancelled">0</span>
+        </button>
+      </div>
+
+      <!-- Date filters -->
       <div class="bk-filters">
-        <div class="bk-filter-group">
-          <label for="bkFilterStatus">Status</label>
-          <select id="bkFilterStatus">
-            <option value="all">All statuses</option>
-            <option value="requested">Requested</option>
-            <option value="accepted">Accepted</option>
-            <option value="completed">Completed</option>
-            <option value="declined">Declined</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
         <div class="bk-filter-group">
           <label for="bkFilterFrom">From date</label>
           <input type="date" id="bkFilterFrom">
@@ -185,10 +204,9 @@
           <label for="bkFilterTo">To date</label>
           <input type="date" id="bkFilterTo">
         </div>
-        <button class="btn btn-ghost btn-sm" id="bkFilterReset">Reset</button>
+        <button class="btn btn-ghost btn-sm" id="bkFilterReset">Reset dates</button>
       </div>
 
-      <div class="bk-summary" id="bkSummary"></div>
       <div id="bkList"><p class="empty">Loading bookings…</p></div>
     </div>
   </div>
@@ -491,27 +509,25 @@ async function loadAllBookings(){
   renderAllBookings();
 }
 
+let currentStatusTab = 'requested';
+
 function renderAllBookings(){
-  const statusFilter = $('bkFilterStatus').value;
+  const statusFilter = currentStatusTab;
   const fromDate    = $('bkFilterFrom').value;
   const toDate      = $('bkFilterTo').value;
 
-  let filtered = ALL_BOOKINGS;
-  if(statusFilter !== 'all') filtered = filtered.filter(b => b.status === statusFilter);
+  let filtered = ALL_BOOKINGS.filter(b => b.status === statusFilter);
   if(fromDate) filtered = filtered.filter(b => b.slot_date >= fromDate);
   if(toDate)   filtered = filtered.filter(b => b.slot_date <= toDate);
 
-  // Summary chips
-  const counts = {};
+  // Update tab counts (based on all bookings, not filtered)
   ['requested','accepted','completed','declined','cancelled'].forEach(s => {
-    counts[s] = ALL_BOOKINGS.filter(b => b.status === s).length;
+    const el = $('count-' + s);
+    if(el) el.textContent = ALL_BOOKINGS.filter(b => b.status === s).length;
   });
-  $('bkSummary').innerHTML = Object.entries(counts)
-    .map(([s,n]) => `<div class="bk-chip"><b>${n}</b> ${s}</div>`)
-    .join('');
 
   if(!filtered.length){
-    $('bkList').innerHTML = '<p class="empty">No bookings match the current filters.</p>';
+    $('bkList').innerHTML = '<p class="empty">No ' + statusFilter + ' bookings' + (fromDate||toDate ? ' match the date filter' : '') + '.</p>';
     return;
   }
 
@@ -575,11 +591,19 @@ function renderAllBookings(){
 }
 
 // Filter event listeners
-$('bkFilterStatus').addEventListener('change', renderAllBookings);
+// Status tab handlers
+document.querySelectorAll('.bk-status-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.bk-status-tab').forEach(t => t.classList.remove('on'));
+    tab.classList.add('on');
+    currentStatusTab = tab.dataset.status;
+    renderAllBookings();
+  });
+});
+
 $('bkFilterFrom').addEventListener('change', renderAllBookings);
 $('bkFilterTo').addEventListener('change', renderAllBookings);
 $('bkFilterReset').addEventListener('click', () => {
-  $('bkFilterStatus').value = 'all';
   $('bkFilterFrom').value   = '';
   $('bkFilterTo').value     = '';
   renderAllBookings();
