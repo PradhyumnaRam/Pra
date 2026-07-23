@@ -149,6 +149,7 @@
   <div class="tabs">
     <div class="tab on" data-tab="upcoming">Upcoming</div>
     <div class="tab" data-tab="past">Past</div>
+    <div class="tab" data-tab="cancelled">Cancelled</div>
   </div>
 
   <div class="bookings-list" id="bookingsList">
@@ -240,16 +241,31 @@ async function autoComplete(bookings){
 
 function renderBookings(){
   const list = $('bookingsList');
-  const upcoming = ['requested','accepted'];
-  const past = ['completed','cancelled','declined'];
-  const filter = currentTab === 'upcoming' ? upcoming : past;
+  const upcoming  = ['requested','accepted'];
+  const past      = ['completed'];
+  const cancelled = ['cancelled','declined'];
+  let filter;
+  if(currentTab === 'upcoming')       filter = upcoming;
+  else if(currentTab === 'past')      filter = past;
+  else if(currentTab === 'cancelled') filter = cancelled;
   const data = ALL_BOOKINGS.filter(b => filter.includes(b.status));
 
   if(!data.length){
+    const icons  = { upcoming:'🗓️', past:'📜', cancelled:'✕' };
+    const titles = {
+      upcoming:  'No upcoming bookings',
+      past:      'No completed bookings yet',
+      cancelled: 'No cancelled bookings'
+    };
+    const messages = {
+      upcoming:  'Browse purohits and request a booking.',
+      past:      'Completed ceremonies will appear here.',
+      cancelled: 'Bookings that were cancelled or declined will show up here.'
+    };
     list.innerHTML = `<div class="empty">
-      <div class="icon">${currentTab === 'upcoming' ? '🗓️' : '📜'}</div>
-      <h2>${currentTab === 'upcoming' ? 'No upcoming bookings' : 'No past bookings'}</h2>
-      <p style="color:var(--ink-soft);margin:.5rem 0 1.5rem;">${currentTab === 'upcoming' ? 'Browse purohits and request a booking.' : 'Your completed and cancelled bookings will appear here.'}</p>
+      <div class="icon">${icons[currentTab]}</div>
+      <h2>${titles[currentTab]}</h2>
+      <p style="color:var(--ink-soft);margin:.5rem 0 1.5rem;">${messages[currentTab]}</p>
       ${currentTab === 'upcoming' ? '<a href="purohits.html" class="btn btn-primary">Browse purohits</a>' : ''}
     </div>`;
     return;

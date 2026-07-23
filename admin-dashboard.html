@@ -76,6 +76,32 @@
   .bk-badge.completed{background:#e8f4e8;color:#2a6b2a;border:1px solid #2a6b2a;}
   .bk-badge.declined{background:#f6e0e0;color:var(--kumkum-deep);border:1px solid var(--kumkum);}
   .bk-badge.cancelled{background:#eee;color:#555;border:1px solid #ccc;}
+  .bk-actions{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);flex-wrap:wrap;}
+  .btn.btn-sm{padding:.45em .9em;font-size:.82rem;}
+  .btn-danger{background:transparent;border:1px solid #c74545;color:#c74545;}
+  .btn-danger:hover{background:#f6e0e0;}
+  .admin-touched{display:inline-block;font-size:.72rem;font-weight:700;color:var(--brass-text);
+    background:var(--sandal);border:1px solid var(--brass);padding:.2em .6em;border-radius:20px;margin-top:10px;}
+  /* Reassign modal */
+  .reassign-modal{display:none;position:fixed;inset:0;background:rgba(42,26,16,.55);z-index:1000;
+    align-items:center;justify-content:center;padding:20px;}
+  .reassign-modal.on{display:flex;}
+  .reassign-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;
+    max-width:520px;width:100%;max-height:80vh;overflow-y:auto;padding:24px 28px;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .reassign-card h2{font-family:var(--display);font-size:1.3rem;margin:0 0 6px;}
+  .reassign-card p{color:var(--ink-soft);font-size:.9rem;margin:0 0 16px;}
+  .reassign-search{width:100%;font-family:var(--body);font-size:.9rem;padding:.55em .8em;
+    border:1px solid var(--hair);border-radius:3px;background:#fffdf6;margin-bottom:12px;}
+  .reassign-search:focus{outline:none;border-color:var(--brass);}
+  .reassign-list{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;}
+  .reassign-item{padding:11px 14px;border:1px solid var(--hair);border-radius:3px;cursor:pointer;transition:.14s;background:#fffdf6;}
+  .reassign-item:hover{border-color:var(--brass);background:var(--sandal);}
+  .reassign-item .rn-name{font-weight:800;font-size:.95rem;}
+  .reassign-item .rn-sub{font-size:.8rem;color:var(--ink-soft);margin-top:2px;}
+  .reassign-item .rn-specs{font-size:.72rem;color:var(--brass-text);margin-top:4px;font-weight:700;}
+  .reassign-close{background:transparent;border:none;font-size:1.4rem;cursor:pointer;color:var(--ink-soft);
+    float:right;margin:-8px -8px 0 0;width:32px;height:32px;}
   .bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;}
   .bk-row{display:flex;gap:6px;font-size:.85rem;color:var(--ink-soft);}
   .bk-lbl{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-text);min-width:88px;flex-shrink:0;padding-top:.1rem;}
@@ -203,6 +229,17 @@
       <button class="btn btn-danger" id="confirmYesBtn" style="flex:1;justify-content:center;">Yes, proceed</button>
       <button class="btn" style="background:var(--sandal);color:var(--ink);flex:1;justify-content:center;" id="confirmNoBtn">Cancel</button>
     </div>
+  </div>
+</div>
+
+<!-- Reassign Purohit Modal -->
+<div class="reassign-modal" id="reassignModal">
+  <div class="reassign-card">
+    <button class="reassign-close" id="reassignClose" aria-label="Close">×</button>
+    <h2>Reassign to another purohit</h2>
+    <p id="reassignSubtitle">Choose a purohit to take over this booking.</p>
+    <input type="text" class="reassign-search" id="reassignSearch" placeholder="Search by name, location, or ceremony…">
+    <div class="reassign-list" id="reassignList"></div>
   </div>
 </div>
 
@@ -490,6 +527,26 @@ function renderAllBookings(){
     const price    = b.booking_price ? `₹${Number(b.booking_price).toLocaleString('en-IN')}` : '—';
     const cancelNote = b.cancelled_by ? ` (by ${b.cancelled_by})` : '';
 
+    // Build actions based on status
+    let actions = '';
+    if(b.status === 'requested'){
+      actions = `<div class="bk-actions">
+        <button class="btn btn-sm btn-primary" data-action="accept" data-id="${b.id}">✓ Accept for purohit</button>
+        <button class="btn btn-sm btn-ghost" data-action="reassign" data-id="${b.id}">↻ Reassign</button>
+        <button class="btn btn-sm btn-danger" data-action="decline" data-id="${b.id}">✕ Decline</button>
+      </div>`;
+    } else if(b.status === 'accepted'){
+      actions = `<div class="bk-actions">
+        <button class="btn btn-sm btn-primary" data-action="complete" data-id="${b.id}">✓ Mark completed</button>
+        <button class="btn btn-sm btn-ghost" data-action="reassign" data-id="${b.id}">↻ Reassign</button>
+        <button class="btn btn-sm btn-danger" data-action="cancel" data-id="${b.id}">✕ Cancel</button>
+      </div>`;
+    }
+
+    // Show if this was touched by admin
+    const adminBadge = b.updated_by === 'admin'
+      ? '<span class="admin-touched">👑 Admin action</span>' : '';
+
     return `<div class="bk-card">
       <div class="bk-card-top">
         <div>
@@ -506,8 +563,15 @@ function renderAllBookings(){
         <div class="bk-row" style="grid-column:1/-1"><span class="bk-lbl">Address</span><span>${b.customer_address||'—'}${b.landmark ? ` · near ${b.landmark}` : ''}</span></div>
         ${b.notes ? `<div class="bk-row" style="grid-column:1/-1"><span class="bk-lbl">Notes</span><span>${b.notes}</span></div>` : ''}
       </div>
+      ${adminBadge}
+      ${actions}
     </div>`;
   }).join('');
+
+  // Attach action handlers
+  $('bkList').querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => handleBookingAction(btn.dataset.action, btn.dataset.id));
+  });
 }
 
 // Filter event listeners
@@ -519,6 +583,134 @@ $('bkFilterReset').addEventListener('click', () => {
   $('bkFilterFrom').value   = '';
   $('bkFilterTo').value     = '';
   renderAllBookings();
+});
+
+// ============ BOOKING ACTIONS ============
+let ALL_PUROHITS = [];
+let PENDING_REASSIGN_ID = null;
+
+async function handleBookingAction(action, bookingId){
+  const booking = ALL_BOOKINGS.find(b => b.id === bookingId);
+  if(!booking) return;
+
+  if(action === 'accept'){
+    if(!confirm(`Accept booking for ${booking.ceremonies?.name || 'ceremony'} on ${booking.slot_date}?\n\nThis will mark it as accepted on behalf of ${booking.purohits?.name || 'the purohit'}.`)) return;
+    await updateBookingStatus(bookingId, { status: 'accepted', updated_by: 'admin' });
+
+  } else if(action === 'decline'){
+    if(!confirm('Decline this booking? The slot will be freed.')) return;
+    await updateBookingStatus(bookingId, { status: 'declined', updated_by: 'admin' });
+
+  } else if(action === 'cancel'){
+    if(!confirm('Cancel this accepted booking? The family will need to book again.')) return;
+    await updateBookingStatus(bookingId, {
+      status: 'cancelled',
+      cancelled_by: 'admin',
+      cancelled_at: new Date().toISOString(),
+      updated_by: 'admin'
+    });
+
+  } else if(action === 'complete'){
+    if(!confirm('Mark this booking as completed?')) return;
+    await updateBookingStatus(bookingId, {
+      status: 'completed',
+      completed_at: new Date().toISOString(),
+      updated_by: 'admin'
+    });
+
+  } else if(action === 'reassign'){
+    PENDING_REASSIGN_ID = bookingId;
+    await openReassignModal(booking);
+  }
+}
+
+async function updateBookingStatus(bookingId, updates){
+  const { error } = await db.from('bookings').update(updates).eq('id', bookingId);
+  if(error){
+    alert('Error: ' + error.message);
+    return;
+  }
+  await loadAllBookings();
+}
+
+async function openReassignModal(booking){
+  $('reassignSubtitle').textContent = `Currently assigned to ${booking.purohits?.name || 'unknown'}. Choose a new purohit for ${booking.ceremonies?.name || 'the ceremony'} on ${booking.slot_date} (${booking.slot_period}).`;
+  $('reassignModal').classList.add('on');
+
+  // Load all active purohits if not cached
+  if(!ALL_PUROHITS.length){
+    const { data } = await db.from('purohits')
+      .select('id,name,location,specializations,languages,honorific')
+      .eq('is_active', true).order('name');
+    ALL_PUROHITS = data || [];
+  }
+  renderReassignList(booking);
+}
+
+function renderReassignList(booking){
+  const query = ($('reassignSearch').value || '').toLowerCase();
+  const currentPurohitId = booking.purohits?.id;
+  const filtered = ALL_PUROHITS.filter(p => {
+    if(p.id === currentPurohitId) return false;  // Exclude current purohit
+    if(!query) return true;
+    return (p.name||'').toLowerCase().includes(query)
+      || (p.location||'').toLowerCase().includes(query)
+      || (p.specializations||[]).some(s => s.toLowerCase().includes(query));
+  });
+
+  if(!filtered.length){
+    $('reassignList').innerHTML = '<p style="color:var(--ink-soft);text-align:center;padding:20px;">No purohits found.</p>';
+    return;
+  }
+
+  $('reassignList').innerHTML = filtered.map(p => `
+    <div class="reassign-item" data-purohit-id="${p.id}">
+      <div class="rn-name">${p.honorific ? p.honorific + ' ' : ''}${p.name}</div>
+      <div class="rn-sub">${p.location || '—'} · ${(p.languages||[]).join(', ')}</div>
+      ${p.specializations?.length ? `<div class="rn-specs">${p.specializations.slice(0,4).join(' · ')}${p.specializations.length > 4 ? '…' : ''}</div>` : ''}
+    </div>
+  `).join('');
+
+  $('reassignList').querySelectorAll('.reassign-item').forEach(el => {
+    el.addEventListener('click', () => reassignBooking(el.dataset.purohitId));
+  });
+}
+
+async function reassignBooking(newPurohitId){
+  const booking = ALL_BOOKINGS.find(b => b.id === PENDING_REASSIGN_ID);
+  const newPurohit = ALL_PUROHITS.find(p => p.id === newPurohitId);
+  if(!booking || !newPurohit) return;
+
+  if(!confirm(`Reassign this booking to ${newPurohit.name}?\n\nThe booking will be marked as accepted.`)) return;
+
+  const { error } = await db.from('bookings').update({
+    purohit_id: newPurohitId,
+    status: 'accepted',
+    updated_by: 'admin'
+  }).eq('id', PENDING_REASSIGN_ID);
+
+  if(error){
+    alert('Reassign failed: ' + error.message);
+    return;
+  }
+  $('reassignModal').classList.remove('on');
+  PENDING_REASSIGN_ID = null;
+  await loadAllBookings();
+}
+
+$('reassignClose').addEventListener('click', () => {
+  $('reassignModal').classList.remove('on');
+  PENDING_REASSIGN_ID = null;
+});
+$('reassignModal').addEventListener('click', e => {
+  if(e.target.id === 'reassignModal'){
+    $('reassignModal').classList.remove('on');
+    PENDING_REASSIGN_ID = null;
+  }
+});
+$('reassignSearch').addEventListener('input', () => {
+  const booking = ALL_BOOKINGS.find(b => b.id === PENDING_REASSIGN_ID);
+  if(booking) renderReassignList(booking);
 });
 </script>
 <script>
