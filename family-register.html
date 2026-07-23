@@ -333,10 +333,13 @@ $('form').addEventListener('submit',async(e)=>{
   }
   
   msgBox.className='msg ok';
-  msgBox.textContent='✓ Account created! Sending verification code to your email…';
-  // Save email so verify page knows who this is for
-  sessionStorage.setItem('verifyEmail', email);
-  setTimeout(()=>location.href='verify-email.html', 1500);
+  msgBox.textContent='✓ Account created! Signing you in…';
+  // Redirect to home or the page they came from
+  setTimeout(()=>{
+    const dest = localStorage.getItem('redirectAfterLogin') || 'index.html';
+    localStorage.removeItem('redirectAfterLogin');
+    location.href = dest;
+  }, 1500);
 });
 
 

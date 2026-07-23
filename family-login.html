@@ -95,7 +95,7 @@
           <input id="password" type="password" autocomplete="current-password">
           <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">👁</button>
         </div>
-        <a href="forgot-password.html" style="font-size:.82rem;color:var(--kumkum);font-weight:700;margin-top:.4rem;display:inline-block;text-decoration:none;" data-t="forgot_password">Forgot password?</a>
+        <a href="#" onclick="alert('Password reset via email is currently disabled during testing. Please contact us to reset your password.');return false;" style="font-size:.82rem;color:var(--ink-soft);font-weight:700;margin-top:.4rem;display:inline-block;text-decoration:none;" data-t="forgot_password">Forgot password?</a>
       </div>
       
       <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%;">Sign in</button>
@@ -175,25 +175,6 @@ $('form').addEventListener('submit',async(e)=>{
     // Map to friendly error
     const msg = (error.message||'').toLowerCase();
     let friendly = t('err_login_failed');
-    if(msg.includes('email') && (msg.includes('confirm') || msg.includes('not confirmed'))){
-      // Special case: unconfirmed email - offer to verify
-      msgBox.className='msg err';
-      msgBox.innerHTML='Your email is not verified yet. <a href="#" id="verifyNow" style="color:var(--kumkum-deep);text-decoration:underline;font-weight:700;">Verify now</a>';
-      // Save email for the verify page
-      sessionStorage.setItem('verifyEmail', email);
-      setTimeout(()=>{
-        const link = document.getElementById('verifyNow');
-        if(link) link.addEventListener('click',async(ev)=>{
-          ev.preventDefault();
-          // Resend the OTP first
-          await db.auth.resend({ type: 'signup', email: email });
-          location.href='verify-email.html';
-        });
-      }, 100);
-      btn.disabled=false;
-      btn.textContent=t('family_signin_btn');
-      return;
-    }
     if(msg.includes('invalid') || msg.includes('credentials')) friendly = t('err_invalid_credentials');
     else if(msg.includes('network') || msg.includes('fetch')) friendly = t('err_network');
     else if(msg.includes('rate limit')) friendly = t('err_too_many_attempts');
