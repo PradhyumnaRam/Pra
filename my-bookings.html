@@ -118,9 +118,9 @@
   <div class="wrap bar">
     <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
     <nav class="links">
-      <a href="purohits.html">Purohits</a>
-      <a href="my-bookings.html" class="active">My Bookings</a>
-      <a href="#" id="logoutLink" style="color:var(--kumkum);">Sign out</a>
+      <a href="#" id="backBtn" style="display:inline-flex;align-items:center;gap:.4em;font-weight:700;font-size:.88rem;color:var(--ink-soft);">
+        ← Back
+      </a>
     </nav>
     <div class="lang-sel">
       <select id="langSel"><option value="en">EN</option><option value="kn">ಕನ್ನಡ</option></select>
@@ -132,18 +132,6 @@
   <div class="page-hero">
     <div class="eyebrow"><span class="om" style="font-family:var(--sans-skt);color:var(--kumkum);">॥</span> Your ceremony history</div>
     <h1>My Bookings</h1>
-  </div>
-
-  <!-- Notification banners -->
-  <div id="notifAccepted" class="notif-banner notif-green" hidden>
-    <span class="notif-icon">✓</span>
-    <span id="notifAcceptedText"></span>
-    <button class="notif-dismiss" id="notifAcceptedDismiss" aria-label="Dismiss">✕</button>
-  </div>
-  <div id="notifCancelled" class="notif-banner notif-amber" hidden>
-    <span class="notif-icon">⚠️</span>
-    <span id="notifCancelledText"></span>
-    <button class="notif-dismiss" id="notifCancelledDismiss" aria-label="Dismiss">✕</button>
   </div>
 
   <div class="tabs">
@@ -183,11 +171,14 @@ $('langSel').addEventListener('change', e => {
   location.reload();
 });
 
-// Logout
-$('logoutLink').addEventListener('click', async e => {
+// Back button — go to previous page or home
+$('backBtn').addEventListener('click', e => {
   e.preventDefault();
-  await db.auth.signOut();
-  location.href = 'family-login.html';
+  if(document.referrer && !document.referrer.includes('family-login')) {
+    history.back();
+  } else {
+    location.href = 'index.html';
+  }
 });
 
 let ALL_BOOKINGS = [];
@@ -370,48 +361,6 @@ document.querySelectorAll('.tab').forEach(tab => {
   });
 });
 
-// Notification banners
-function showNotifications(bookings){
-  // Always hide both first
-  $('notifAccepted').hidden = true;
-  $('notifCancelled').hidden = true;
-
-  if(!bookings || !bookings.length) return;
-
-  const cutoff48 = new Date(Date.now() - 48*60*60*1000).toISOString();
-  const cutoff7d  = new Date(Date.now() -  7*24*60*60*1000).toISOString();
-
-  // Banner 1: recently accepted bookings
-  const recentAccepted = bookings.filter(b =>
-    b.status === 'accepted' && b.created_at > cutoff48
-  );
-  if(recentAccepted.length > 0){
-    const purohitNames = [...new Set(recentAccepted.map(b => b.purohits?.name).filter(Boolean))];
-    const text = recentAccepted.length === 1
-      ? `Your booking with ${purohitNames[0] || 'your purohit'} has been accepted!`
-      : `${recentAccepted.length} of your bookings were accepted!`;
-    $('notifAcceptedText').textContent = text;
-    $('notifAccepted').hidden = false;
-  }
-
-  // Banner 2: purohit-cancelled bookings in the last 7 days
-  const purohitCancelled = bookings.filter(b =>
-    b.status === 'cancelled' &&
-    b.cancelled_by === 'purohit' &&
-    b.cancelled_at && b.cancelled_at > cutoff7d
-  );
-  if(purohitCancelled.length > 0){
-    const text = purohitCancelled.length === 1
-      ? `Your purohit had to cancel a booking. Please select a new slot.`
-      : `${purohitCancelled.length} bookings were cancelled by your purohit. Please select new slots.`;
-    $('notifCancelledText').textContent = text;
-    $('notifCancelled').hidden = false;
-  }
-}
-
-// Dismiss handlers
-$('notifAcceptedDismiss').addEventListener('click', () => { $('notifAccepted').hidden = true; });
-$('notifCancelledDismiss').addEventListener('click', () => { $('notifCancelled').hidden = true; });
 
 // Main load
 async function load(){
@@ -465,9 +414,6 @@ async function load(){
 
   // Auto-complete past accepted bookings
   await autoComplete(ALL_BOOKINGS);
-
-  // Show notification banners
-  showNotifications(ALL_BOOKINGS);
 
   renderBookings();
 }

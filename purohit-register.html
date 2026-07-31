@@ -48,6 +48,19 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
   textarea{resize:vertical;min-height:80px;}
   .cer-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:1rem;}
+  /* Category selector cards */
+  .cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .cat-card{background:var(--parchment);border:1.5px solid var(--hair);border-radius:6px;padding:14px 12px;
+    cursor:pointer;transition:.16s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .cat-card:hover{border-color:var(--brass);background:#fffdf6;}
+  .cat-card.on{background:var(--sandal);border-color:var(--kumkum);}
+  .cat-card .cat-check{position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;
+    background:var(--kumkum);color:#F6EDD6;display:none;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;}
+  .cat-card.on .cat-check{display:flex;}
+  .cat-card{position:relative;}
+  .cat-card .cat-icon{font-size:1.6rem;}
+  .cat-card .cat-name{font-family:var(--display);font-size:.92rem;color:var(--ink);line-height:1.2;}
+  .cat-card .cat-count{font-size:.7rem;color:var(--ink-soft);margin-top:2px;}
   .cer-check{display:flex;align-items:flex-start;gap:.5rem;padding:.5rem;background:var(--parchment);border:1px solid var(--hair);border-radius:3px;cursor:pointer;transition:.16s;}
   .cer-check:hover{background:var(--sandal-deep);}
   .cer-check input{width:auto;height:18px;margin-top:2px;cursor:pointer;}
@@ -100,18 +113,13 @@
   
   <form id="form">
     <div class="field">
-      <label for="email" id="lbl_email">Email address</label>
-      <input id="email" type="email" autocomplete="email">
-    </div>
-    
-    <div class="field">
       <label for="name" id="lbl_name">Full name</label>
       <input id="name" type="text" autocomplete="name">
     </div>
     
     <div class="field">
       <label for="phone" id="lbl_phone">Phone number (10 digits)</label>
-      <input id="phone" type="tel" inputmode="tel" autocomplete="tel">
+      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="10">
     </div>
     
     <div class="field">
@@ -136,13 +144,14 @@
     
     <div class="field">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;">
-        <label id="lbl_ceremonies">Ceremonies you can perform</label>
+        <label id="lbl_ceremonies">Ceremony categories you perform</label>
         <div class="cer-actions">
           <button type="button" class="btn btn-ghost" id="selectAllBtn">Select all</button>
           <button type="button" class="btn btn-ghost" id="selectNoneBtn">Select none</button>
         </div>
       </div>
-      <div class="cer-grid" id="cerGrid"></div>
+      <p style="font-size:.8rem;color:var(--ink-soft);margin:0 0 12px;">Select the categories of ceremonies you perform. Families will find you when searching within these categories.</p>
+      <div class="cat-grid" id="catGrid"><p style="color:var(--ink-soft);">Loading categories…</p></div>
     </div>
     
     <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%;">Submit application</button>
@@ -155,42 +164,65 @@
 
 <script>
 const $=id=>document.getElementById(id);
-const CEREMONIES=['griha-pravesha','bhoomi-puja','vastu-shanti','namakarana','annaprashana','upanayana','vivaha','seemantham','satyanarayana','lakshmi-puja','ganapati-homa','navagraha-homa','mrityunjaya-homa','sudarshana-homa','shraddha','tarpana'];
-const CEREMONY_NAMES={'griha-pravesha':'Griha Pravesha','bhoomi-puja':'Bhoomi Puja','vastu-shanti':'Vastu Shanti','namakarana':'Namakarana','annaprashana':'Annaprashana','upanayana':'Upanayana','vivaha':'Vivaha','seemantham':'Seemantham','satyanarayana':'Satyanarayana Puja','lakshmi-puja':'Lakshmi Puja','ganapati-homa':'Ganapati Homa','navagraha-homa':'Navagraha Homa','mrityunjaya-homa':'Mrityunjaya Homa','sudarshana-homa':'Sudarshana Homa','shraddha':'Shraddha','tarpana':'Tarpana'};
+let ALL_CATEGORIES = [];
+let SELECTED_CATEGORIES = new Set(); // category names
 
 function updateUI(){
   $('title').textContent=t('purohit_register_title');
   $('desc').textContent=t('purohit_register_desc');
-  $('lbl_email').textContent=t('purohit_email');
   $('lbl_name').textContent=t('purohit_full_name');
   $('lbl_phone').textContent=t('purohit_phone');
   $('lbl_location').textContent=t('purohit_location');
   $('lbl_languages').textContent=t('purohit_languages');
   $('lbl_experience').textContent=t('purohit_experience');
   $('lbl_bio').textContent=t('purohit_bio');
-  $('lbl_ceremonies').textContent=t('purohit_ceremonies');
   $('selectAllBtn').textContent=t('purohit_select_all');
   $('selectNoneBtn').textContent=t('purohit_select_none');
   $('submitBtn').textContent=t('purohit_apply_btn');
 }
 
-function renderCeremonies(){
-  const grid=$('cerGrid');
-  grid.innerHTML='';
-  CEREMONIES.forEach(slug=>{
-    const wrapper=document.createElement('div');
-    wrapper.className='cer-check';
-    const cb=document.createElement('input');
-    cb.type='checkbox';
-    cb.id='cer_'+slug;
-    cb.value=slug;
-    const lbl=document.createElement('label');
-    lbl.htmlFor='cer_'+slug;
-    lbl.textContent=CEREMONY_NAMES[slug]||slug;
-    wrapper.appendChild(cb);
-    wrapper.appendChild(lbl);
-    // (Removed manual toggle - clicking the label already toggles the checkbox natively)
-    grid.appendChild(wrapper);
+async function loadCategories(){
+  const [catRes, cerRes] = await Promise.all([
+    db.from('ceremony_categories').select('*').eq('is_active', true).order('sort_order'),
+    db.from('ceremonies').select('category_id').eq('is_active', true)
+  ]);
+  if(catRes.error){ console.error(catRes.error); return; }
+  ALL_CATEGORIES = catRes.data || [];
+  // Count ceremonies per category
+  const counts = {};
+  (cerRes.data || []).forEach(c => {
+    counts[c.category_id] = (counts[c.category_id] || 0) + 1;
+  });
+  renderCategoryCards(counts);
+}
+
+function renderCategoryCards(counts){
+  const grid = $('catGrid');
+  if(!ALL_CATEGORIES.length){
+    grid.innerHTML = '<p style="color:var(--ink-soft);">No categories available yet.</p>';
+    return;
+  }
+  grid.innerHTML = ALL_CATEGORIES.map(c => {
+    const count = counts[c.id] || 0;
+    const isOn = SELECTED_CATEGORIES.has(c.name);
+    return `<div class="cat-card${isOn?' on':''}" data-cat-name="${c.name}">
+      <div class="cat-check">✓</div>
+      <div class="cat-icon">${c.icon || '◆'}</div>
+      <div class="cat-name">${c.name}</div>
+      <div class="cat-count">${count} ceremonies</div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.cat-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const name = card.dataset.catName;
+      if(SELECTED_CATEGORIES.has(name)){
+        SELECTED_CATEGORIES.delete(name);
+        card.classList.remove('on');
+      } else {
+        SELECTED_CATEGORIES.add(name);
+        card.classList.add('on');
+      }
+    });
   });
 }
 
@@ -202,12 +234,14 @@ $('langSel').addEventListener('change',(e)=>{
 
 $('selectAllBtn').addEventListener('click',(e)=>{
   e.preventDefault();
-  document.querySelectorAll('#cerGrid input[type="checkbox"]').forEach(cb=>cb.checked=true);
+  ALL_CATEGORIES.forEach(c => SELECTED_CATEGORIES.add(c.name));
+  document.querySelectorAll('#catGrid .cat-card').forEach(el => el.classList.add('on'));
 });
 
 $('selectNoneBtn').addEventListener('click',(e)=>{
   e.preventDefault();
-  document.querySelectorAll('#cerGrid input[type="checkbox"]').forEach(cb=>cb.checked=false);
+  SELECTED_CATEGORIES.clear();
+  document.querySelectorAll('#catGrid .cat-card').forEach(el => el.classList.remove('on'));
 });
 
 function isValidPhone(ph){
@@ -217,26 +251,24 @@ function isValidPhone(ph){
 $('form').addEventListener('submit',async(e)=>{
   e.preventDefault();
   
-  const email=$('email').value.trim();
   const name=$('name').value.trim();
-  const phone=$('phone').value.trim();
+  const phone=$('phone').value.trim().replace(/\D/g,'');
   const location=$('location').value.trim();
   const langs=Array.from(document.querySelectorAll('.lang-pill.on')).map(p=>p.dataset.value);
   const exp=$('experience').value ? parseInt($('experience').value) : null;
   const bio=$('bio').value.trim();
-  const cers=Array.from(document.querySelectorAll('#cerGrid input:checked')).map(cb=>CEREMONY_NAMES[cb.value]);
+  const cers=Array.from(SELECTED_CATEGORIES);
   
   const msgBox=$('msg');
   msgBox.className='msg';
   
   let err='';
-  if(!email) err=t('err_email_required');
-  else if(!email.includes('@')) err=t('err_invalid_email');
   if(!name) err=t('err_name_required');
   if(!phone) err=t('err_phone_required');
-  else if(!isValidPhone(phone)) err=t('err_invalid_phone');
+  else if(!/^[6-9]\d{9}$/.test(phone)) err='Please enter a valid 10-digit Indian mobile number.';
+  if(!location) err='Please enter your location or city.';
   if(langs.length===0) err='Please select at least one language';
-  if(cers.length===0) err=t('err_select_ceremony');
+  if(cers.length===0) err='Please select at least one category of ceremonies you perform.';
   
   if(err){
     msgBox.className='msg err';
@@ -248,16 +280,28 @@ $('form').addEventListener('submit',async(e)=>{
   btn.disabled=true;
   btn.textContent=t('loading');
   
+  // Check if phone already applied
+  const { data:existing } = await db.from('purohit_applications')
+    .select('id').eq('phone', phone).maybeSingle();
+  if(existing){
+    msgBox.className='msg err';
+    msgBox.textContent='An application with this phone number already exists. Please wait for the admin to review it.';
+    btn.disabled=false;
+    btn.textContent=t('purohit_apply_btn');
+    return;
+  }
+  
+  // Insert without email — use a placeholder to satisfy the not-null constraint if present
   const { error }=await db.from('purohit_applications').insert({
-    email, name, phone:phone.replace(/\D/g,''), location, languages:langs, experience_years:exp, bio, specializations:cers
+    email: phone + '@epurohita.phone',  // synthetic email for phone-based auth
+    name, phone, location, languages:langs, experience_years:exp, bio, specializations:cers
   });
   
   if(error){
     msgBox.className='msg err';
-    // Map database errors to friendly messages
     let friendlyMsg = t('purohit_apply_error');
-    if(error.code === '23505' || (error.message && error.message.includes('purohit_applications_email_key'))){
-      friendlyMsg = t('err_email_already_applied');
+    if(error.code === '23505'){
+      friendlyMsg = 'An application with this phone number already exists.';
     } else if(error.code === '23514'){
       friendlyMsg = t('err_invalid_data');
     } else if(error.message && error.message.toLowerCase().includes('network')){
@@ -293,7 +337,7 @@ document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>
   });
 });
 
-renderCeremonies();
+loadCategories();
 // Render language pills
 const LANGUAGES=['Kannada','Tamil','Telugu','Hindi','Sanskrit','Marathi','Malayalam','English'];
 function renderLanguages(){

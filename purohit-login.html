@@ -187,7 +187,13 @@
     <h1>Purohit sign-in</h1>
     <p>Sign in to see your booking requests and manage your calendar.</p>
     <form id="loginForm">
-      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+      <div class="field">
+        <label for="phone">Mobile number</label>
+        <div style="display:flex;">
+          <span style="background:var(--sandal);border:1px solid var(--hair);border-right:none;border-radius:3px 0 0 3px;padding:.65em .9em;font-weight:800;color:var(--ink);">+91</span>
+          <input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit number" style="border-radius:0 3px 3px 0;flex:1;">
+        </div>
+      </div>
       <div class="field password-wrap"><label for="password">Password</label>
         <div class="password-input-wrap">
           <input id="password" type="password" autocomplete="current-password">
@@ -197,6 +203,9 @@
       <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%">Sign in</button>
     </form>
     <div class="msg" id="loginErr"></div>
+    <p style="text-align:center;font-size:.85rem;color:var(--ink-soft);margin-top:16px;">
+      New purohit? <a href="purohit-register.html" style="color:var(--kumkum);font-weight:700;">Apply here</a>
+    </p>
   </div>
 </div>
 
@@ -299,15 +308,23 @@ async function boot(){
   }
 }
 async function doLogin(){
-  const email=$('email').value.trim(), password=$('password').value;
+  const phone = $('phone').value.trim();
+  const password = $('password').value;
   $('loginErr').className='msg';
+
+  if(!/^[6-9]\d{9}$/.test(phone)){
+    $('loginErr').className='msg err';
+    $('loginErr').textContent='Please enter a valid 10-digit Indian mobile number.';
+    return;
+  }
+
+  const email = phone + '@epurohita.phone';
   const { data, error } = await db.auth.signInWithPassword({ email, password });
   if(error){
     $('loginErr').className='msg err';
     const msg = (error.message||'').toLowerCase();
     let friendly = 'Sign in failed. Please try again.';
-    if(msg.includes('invalid') || msg.includes('credentials')) friendly = 'Wrong email or password. Please try again.';
-    else if(msg.includes('email') && msg.includes('confirm')) friendly = 'Please confirm your email first.';
+    if(msg.includes('invalid') || msg.includes('credentials')) friendly = 'Wrong number or password. Please try again.';
     else if(msg.includes('network') || msg.includes('fetch')) friendly = 'Network error. Please check your connection.';
     else if(msg.includes('rate limit')) friendly = 'Too many attempts. Please wait a few minutes and try again.';
     $('loginErr').textContent=friendly;
@@ -707,6 +724,9 @@ $('editCalBtn').addEventListener('click',()=>{
 $('updateCalBtn').addEventListener('click',updateCalendar);
 // Form submit handler (handles both button click and Enter key)
 $('loginForm').addEventListener('submit',(e)=>{e.preventDefault();doLogin();});
+$('phone').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+});
 // Password toggle
 document.querySelectorAll('.pw-toggle').forEach(btn=>{
   btn.addEventListener('click',()=>{

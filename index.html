@@ -126,6 +126,81 @@
   /* ---------- ceremonies ---------- */
   .ceremonies{background:linear-gradient(var(--parchment-2),var(--parchment));border-block:1px solid var(--hair);}
   .cere-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+
+  /* ----- ceremony search + browse ----- */
+  .cer-search-wrap{position:relative;max-width:640px;margin:24px auto 20px;}
+  .cer-search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:1.1rem;opacity:.5;}
+  .cer-search-input{width:100%;font-family:var(--body);font-size:.95rem;color:var(--ink);
+    background:#fffdf6;border:1.5px solid var(--brass);border-radius:32px;padding:.85em 44px .85em 46px;
+    box-shadow:0 4px 16px -8px rgba(122,94,30,.3);}
+  .cer-search-input:focus{outline:none;border-color:var(--kumkum);box-shadow:0 0 0 4px rgba(176,30,36,.12);}
+  .cer-search-input::placeholder{color:var(--ink-soft);}
+  .cer-search-clear{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;
+    cursor:pointer;font-size:1.4rem;color:var(--ink-soft);width:32px;height:32px;border-radius:50%;padding:0;}
+  .cer-search-clear:hover{background:var(--sandal);color:var(--ink);}
+
+  /* Category tabs (desktop) */
+  .cer-cat-tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 24px;}
+  .cer-cat-tab{font-family:var(--body);font-size:.85rem;font-weight:700;color:var(--ink-soft);
+    background:transparent;border:1px solid var(--hair);border-radius:24px;padding:.5em 1.1em;
+    cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:.4em;}
+  .cer-cat-tab:hover{border-color:var(--brass);color:var(--ink);}
+  .cer-cat-tab.on{background:var(--kumkum);color:#F6EDD6;border-color:var(--kumkum);}
+
+  /* Category cards (mobile) */
+  .cer-cat-cards{display:none;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 24px;}
+  .cer-cat-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;
+    padding:16px 12px;text-align:center;cursor:pointer;transition:.16s;}
+  .cer-cat-card:hover,.cer-cat-card.on{background:var(--sandal);border-color:var(--kumkum);}
+  .cer-cat-card .cat-icon{font-size:1.8rem;margin-bottom:6px;}
+  .cer-cat-card .cat-name{font-family:var(--display);font-size:.95rem;color:var(--ink);}
+  .cer-cat-card .cat-count{font-size:.72rem;color:var(--ink-soft);margin-top:2px;}
+
+  /* Ceremony result cards */
+  .cer-results{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px;}
+  .cer-card{background:var(--parchment);border:1px solid var(--hair);border-radius:6px;padding:16px;
+    cursor:pointer;transition:.16s;display:flex;gap:12px;align-items:flex-start;}
+  .cer-card:hover{border-color:var(--brass);background:#fffdf6;transform:translateY(-2px);box-shadow:0 4px 12px -4px rgba(122,94,30,.2);}
+  .cer-card-icon{font-size:1.8rem;flex-shrink:0;}
+  .cer-card-body{flex:1;min-width:0;}
+  .cer-card-name{font-family:var(--display);font-size:1.05rem;color:var(--ink);margin:0 0 2px;line-height:1.2;}
+  .cer-card-skt{font-family:var(--sans-skt);font-size:.85rem;color:var(--brass-text);margin:0 0 6px;}
+  .cer-card-desc{font-size:.82rem;color:var(--ink-soft);line-height:1.4;margin:0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .cer-empty{grid-column:1/-1;text-align:center;color:var(--ink-soft);padding:40px 20px;font-size:.95rem;}
+
+  /* Ceremony modal */
+  .cer-modal{display:none;position:fixed;inset:0;background:rgba(42,26,16,.6);z-index:9998;
+    align-items:center;justify-content:center;padding:20px;}
+  .cer-modal.on{display:flex;}
+  .cer-modal-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;
+    max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:32px 28px;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative;}
+  .cer-modal-close{position:absolute;top:14px;right:14px;background:none;border:none;font-size:1.4rem;cursor:pointer;
+    color:var(--ink-soft);width:34px;height:34px;border-radius:50%;padding:0;}
+  .cer-modal-close:hover{background:var(--sandal);color:var(--ink);}
+  .cm-icon{font-size:2.6rem;text-align:center;margin-bottom:8px;}
+  .cm-name{font-family:var(--display);font-size:1.8rem;text-align:center;margin:0 0 4px;line-height:1.15;}
+  .cm-skt{font-family:var(--sans-skt);font-size:1.05rem;color:var(--brass-text);text-align:center;margin:0 0 20px;}
+  .cm-desc{color:var(--ink-soft);line-height:1.6;font-size:.95rem;margin:0 0 20px;text-align:center;}
+  .cm-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px;padding:16px 0;
+    border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);}
+  .cm-meta-row{}
+  .cm-meta-lbl{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-text);margin-bottom:2px;}
+  .cm-meta-val{font-size:.9rem;color:var(--ink);font-weight:600;}
+  .cm-cta{display:block;width:100%;text-align:center;background:var(--kumkum);color:#F6EDD6;
+    padding:.85em;border-radius:4px;font-family:var(--body);font-weight:800;font-size:1rem;
+    border:none;cursor:pointer;text-decoration:none;}
+  .cm-cta:hover{background:var(--kumkum-deep);}
+
+  @media(max-width:640px){
+    .cer-cat-tabs{display:none;}
+    .cer-cat-cards{display:grid;}
+    .cer-results{grid-template-columns:1fr;}
+  }
+  @media(min-width:641px) and (max-width:900px){
+    .cer-results{grid-template-columns:repeat(2,1fr);}
+  }
   .cere{
     background:var(--parchment);border:1px solid var(--hair);border-radius:3px;
     padding:26px 22px 24px;position:relative;transition:transform .2s, box-shadow .2s;
@@ -259,7 +334,7 @@
   @media(max-width:900px){
     nav.links{display:none !important;}
     .menu-btn{display:block;}
-    .desktop-cta{display:none;}
+    .desktop-cta{display:none !important;}
   }
   /* Full screen mobile overlay - appended to body by JS */
   .mobile-overlay{
@@ -488,9 +563,32 @@
         <h2 data-t="ceremonies_life_threshold">Ceremonies for every threshold of life</h2>
         <p data-t="ceremonies_desc">From a newborn's first name to a housewarming to the rites for ancestors — matched to your family's tradition, in Kannada, Telugu, Tamil, Hindi or Sanskrit.</p>
       </div>
-      <div class="cere-grid" id="cereGrid"></div>
+
+      <!-- Search bar (always visible) -->
+      <div class="cer-search-wrap">
+        <span class="cer-search-icon">🔍</span>
+        <input type="text" id="cerSearchInput" class="cer-search-input" placeholder="Search ceremonies — e.g. griha pravesha, namakarana, satyanarayana…">
+        <button id="cerSearchClear" class="cer-search-clear" style="display:none;" aria-label="Clear">×</button>
+      </div>
+
+      <!-- Category chooser: cards on mobile, tabs on desktop -->
+      <div class="cer-cat-tabs" id="cerCatTabs"><!-- tabs injected by JS --></div>
+      <div class="cer-cat-cards" id="cerCatCards"><!-- cards injected by JS on mobile --></div>
+
+      <!-- Results grid -->
+      <div class="cer-results" id="cerResults">
+        <p style="color:var(--ink-soft);text-align:center;padding:40px 20px;">Loading ceremonies…</p>
+      </div>
     </div>
   </section>
+
+  <!-- Ceremony detail modal -->
+  <div id="cerModal" class="cer-modal">
+    <div class="cer-modal-card">
+      <button class="cer-modal-close" id="cerModalClose" aria-label="Close">×</button>
+      <div id="cerModalBody"></div>
+    </div>
+  </div>
 
   <!-- HOW IT WORKS -->
   <section id="how">
@@ -604,53 +702,172 @@
   }
 })();
 
-/* ---------- ceremonies from DB, translated on language change ---------- */
-// Map ceremony slug -> emoji + subtitle to show on home page cards
-// (subtitle text is what users see; we pick 8 popular ceremonies to feature)
-const HOME_CEREMONIES = [
-  {slug:'griha-pravesha',  gl:'🪔', sub:'Housewarming'},
-  {slug:'satyanarayana',   gl:'🌕', sub:'Vow of gratitude'},
-  {slug:'namakarana',      gl:'👶', sub:'Naming'},
-  {slug:'vivaha',          gl:'💍', sub:'Marriage'},
-  {slug:'ganapati-homa',   gl:'🐘', sub:'Beginnings'},
-  {slug:'navagraha-homa',  gl:'✴️', sub:'Planetary peace'},
-  {slug:'upanayana',       gl:'🧵', sub:'Sacred thread'},
-  {slug:'shraddha',        gl:'🌾', sub:'Ancestral rites'},
-];
+/* ---------- ceremony browse + search ---------- */
+let ALL_CATEGORIES = [];
+let ALL_CEREMONIES = [];
+let CURRENT_CAT_SLUG = 'all';
+let SEARCH_QUERY = '';
 
-let HOME_CEREMONY_DATA = []; // filled from DB
-
-const cg = document.getElementById('cereGrid');
-
-async function loadHomeCeremonies(){
+async function loadCeremoniesAndCategories(){
   if(typeof db === 'undefined') return;
-  const slugs = HOME_CEREMONIES.map(c=>c.slug);
-  const { data, error } = await db.from('ceremonies')
-    .select('slug,name,sanskrit_name,description')
-    .in('slug', slugs);
-  if(error || !data){ console.error('Could not load home ceremonies', error); return; }
-  HOME_CEREMONY_DATA = data;
-  renderHomeCeremonies();
+  const [catRes, cerRes] = await Promise.all([
+    db.from('ceremony_categories').select('*').eq('is_active', true).order('sort_order'),
+    db.from('ceremonies').select('*, category:ceremony_categories(slug,name,icon)').eq('is_active', true).order('sort_order')
+  ]);
+  if(catRes.error){ console.error('cats error', catRes.error); return; }
+  if(cerRes.error){ console.error('cers error', cerRes.error); return; }
+  ALL_CATEGORIES = catRes.data || [];
+  ALL_CEREMONIES = cerRes.data || [];
+  renderCategoryTabs();
+  renderCategoryCards();
+  renderCeremonies();
 }
 
-function renderHomeCeremonies(){
-  if(!HOME_CEREMONY_DATA.length) return;
-  cg.innerHTML = '';
-  HOME_CEREMONIES.forEach(c => {
-    const dbRow = HOME_CEREMONY_DATA.find(r => r.slug === c.slug);
-    if(!dbRow) return;
-    const el = document.createElement('div');
-    el.className = 'cere';
-    // td() translates dynamic values based on current language
-    el.innerHTML = `<div class="gl">${c.gl}</div>
-      <div class="sub">${td(c.sub)}</div>
-      <h3>${td(dbRow.name)}</h3>
-      <p>${td(dbRow.description || '')}</p>`;
-    cg.appendChild(el);
+function renderCategoryTabs(){
+  const tabs = document.getElementById('cerCatTabs');
+  if(!tabs) return;
+  const html = ['<button class="cer-cat-tab on" data-cat="all">All <span style="opacity:.7">('+ALL_CEREMONIES.length+')</span></button>'];
+  ALL_CATEGORIES.forEach(c => {
+    const count = ALL_CEREMONIES.filter(x => x.category?.slug === c.slug).length;
+    html.push(`<button class="cer-cat-tab" data-cat="${c.slug}">${c.icon||''} ${c.name} <span style="opacity:.7">(${count})</span></button>`);
+  });
+  tabs.innerHTML = html.join('');
+  tabs.querySelectorAll('.cer-cat-tab').forEach(btn => {
+    btn.addEventListener('click', () => selectCategory(btn.dataset.cat));
   });
 }
 
-loadHomeCeremonies();
+function renderCategoryCards(){
+  const grid = document.getElementById('cerCatCards');
+  if(!grid) return;
+  const html = [`<div class="cer-cat-card${CURRENT_CAT_SLUG==='all'?' on':''}" data-cat="all">
+    <div class="cat-icon">✨</div><div class="cat-name">All ceremonies</div><div class="cat-count">${ALL_CEREMONIES.length} ceremonies</div></div>`];
+  ALL_CATEGORIES.forEach(c => {
+    const count = ALL_CEREMONIES.filter(x => x.category?.slug === c.slug).length;
+    html.push(`<div class="cer-cat-card${CURRENT_CAT_SLUG===c.slug?' on':''}" data-cat="${c.slug}">
+      <div class="cat-icon">${c.icon||'◆'}</div><div class="cat-name">${c.name}</div><div class="cat-count">${count} ceremonies</div></div>`);
+  });
+  grid.innerHTML = html.join('');
+  grid.querySelectorAll('.cer-cat-card').forEach(card => {
+    card.addEventListener('click', () => selectCategory(card.dataset.cat));
+  });
+}
+
+function selectCategory(slug){
+  CURRENT_CAT_SLUG = slug;
+  // Update tab active states
+  document.querySelectorAll('.cer-cat-tab').forEach(t => t.classList.toggle('on', t.dataset.cat === slug));
+  document.querySelectorAll('.cer-cat-card').forEach(c => c.classList.toggle('on', c.dataset.cat === slug));
+  renderCeremonies();
+}
+
+// Fuzzy match — checks name, sanskrit_name, and alternate_names
+function fuzzyMatch(ceremony, query){
+  if(!query) return true;
+  const q = query.toLowerCase().trim();
+  if((ceremony.name||'').toLowerCase().includes(q)) return true;
+  if((ceremony.sanskrit_name||'').toLowerCase().includes(q)) return true;
+  if(Array.isArray(ceremony.alternate_names)){
+    if(ceremony.alternate_names.some(alt => (alt||'').toLowerCase().includes(q))) return true;
+  }
+  // Also check description as a fallback
+  if((ceremony.description||'').toLowerCase().includes(q)) return true;
+  return false;
+}
+
+function renderCeremonies(){
+  const grid = document.getElementById('cerResults');
+  if(!grid) return;
+  let filtered = ALL_CEREMONIES;
+  if(CURRENT_CAT_SLUG !== 'all'){
+    filtered = filtered.filter(c => c.category?.slug === CURRENT_CAT_SLUG);
+  }
+  if(SEARCH_QUERY){
+    filtered = filtered.filter(c => fuzzyMatch(c, SEARCH_QUERY));
+  }
+  if(!filtered.length){
+    grid.innerHTML = `<div class="cer-empty">
+      <div style="font-size:2rem;margin-bottom:8px;">🔎</div>
+      <p>No ceremonies found${SEARCH_QUERY ? ' for "'+SEARCH_QUERY+'"' : ''}.</p>
+      ${SEARCH_QUERY ? '<p style="font-size:.85rem;margin-top:4px;">Try a different search or browse categories above.</p>' : ''}
+    </div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(c => `
+    <div class="cer-card" data-slug="${c.slug}">
+      <div class="cer-card-icon">${c.icon || c.category?.icon || '◆'}</div>
+      <div class="cer-card-body">
+        <h3 class="cer-card-name">${c.name}</h3>
+        ${c.sanskrit_name ? `<div class="cer-card-skt">${c.sanskrit_name}</div>` : ''}
+        <p class="cer-card-desc">${c.description || ''}</p>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.cer-card').forEach(card => {
+    card.addEventListener('click', () => openCeremonyModal(card.dataset.slug));
+  });
+}
+
+// Search input handling — dynamic as you type
+const searchInput = document.getElementById('cerSearchInput');
+const searchClear = document.getElementById('cerSearchClear');
+if(searchInput){
+  searchInput.addEventListener('input', e => {
+    SEARCH_QUERY = e.target.value;
+    searchClear.style.display = SEARCH_QUERY ? 'block' : 'none';
+    renderCeremonies();
+  });
+}
+if(searchClear){
+  searchClear.addEventListener('click', () => {
+    SEARCH_QUERY = '';
+    searchInput.value = '';
+    searchClear.style.display = 'none';
+    renderCeremonies();
+    searchInput.focus();
+  });
+}
+
+// Ceremony detail modal
+function openCeremonyModal(slug){
+  const c = ALL_CEREMONIES.find(x => x.slug === slug);
+  if(!c) return;
+  const body = document.getElementById('cerModalBody');
+  const priceText = (c.price_min && c.price_max)
+    ? `₹${Number(c.price_min).toLocaleString('en-IN')} – ₹${Number(c.price_max).toLocaleString('en-IN')}`
+    : (c.base_price ? `₹${Number(c.base_price).toLocaleString('en-IN')}` : 'Ask purohit');
+  const durationText = c.duration_hours ? `~${c.duration_hours} hours` : '—';
+  body.innerHTML = `
+    <div class="cm-icon">${c.icon || c.category?.icon || '◆'}</div>
+    <h2 class="cm-name">${c.name}</h2>
+    ${c.sanskrit_name ? `<div class="cm-skt">${c.sanskrit_name}</div>` : ''}
+    ${c.description ? `<p class="cm-desc">${c.description}</p>` : ''}
+    <div class="cm-meta">
+      ${c.occasion ? `<div class="cm-meta-row"><div class="cm-meta-lbl">When performed</div><div class="cm-meta-val">${c.occasion}</div></div>` : ''}
+      <div class="cm-meta-row"><div class="cm-meta-lbl">Duration</div><div class="cm-meta-val">${durationText}</div></div>
+      <div class="cm-meta-row"><div class="cm-meta-lbl">Est. dakshina</div><div class="cm-meta-val">${priceText}</div></div>
+      ${c.category ? `<div class="cm-meta-row"><div class="cm-meta-lbl">Category</div><div class="cm-meta-val">${c.category.name}</div></div>` : ''}
+    </div>
+    <a href="purohits.html?ceremony=${encodeURIComponent(c.slug)}" class="cm-cta">Find a purohit for this →</a>
+  `;
+  document.getElementById('cerModal').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeCeremonyModal(){
+  document.getElementById('cerModal').classList.remove('on');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('cerModalClose')?.addEventListener('click', closeCeremonyModal);
+document.getElementById('cerModal')?.addEventListener('click', e => {
+  if(e.target.id === 'cerModal') closeCeremonyModal();
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.getElementById('cerModal')?.classList.contains('on')) closeCeremonyModal();
+});
+
+loadCeremoniesAndCategories();
 
 /* ---------- availability calendar ---------- */
 const SKT_MONTHS=['माघ','फाल्गुन','चैत्र','वैशाख','ज्येष्ठ','आषाढ','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष'];

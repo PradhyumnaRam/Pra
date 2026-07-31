@@ -54,6 +54,20 @@
   .filters button{font-family:var(--body);font-weight:700;font-size:.86rem;color:var(--ink-soft);background:transparent;border:1px solid var(--hair);border-radius:40px;padding:.5em 1.1em;cursor:pointer;transition:.16s;}
   .filters button:hover{border-color:var(--brass);}
   .filters button.on{background:var(--kumkum);border-color:var(--kumkum);color:#F6EDD6;}
+  /* Search bar */
+  .p-search-wrap{position:relative;max-width:640px;margin:20px 0 0;}
+  .p-search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:1.1rem;opacity:.5;}
+  .p-search-input{width:100%;font-family:var(--body);font-size:.95rem;color:var(--ink);
+    background:#fffdf6;border:1.5px solid var(--brass);border-radius:32px;padding:.75em 44px .75em 46px;
+    box-shadow:0 4px 16px -8px rgba(122,94,30,.3);}
+  .p-search-input:focus{outline:none;border-color:var(--kumkum);box-shadow:0 0 0 4px rgba(176,30,36,.12);}
+  .p-search-clear{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;
+    cursor:pointer;font-size:1.4rem;color:var(--ink-soft);width:32px;height:32px;border-radius:50%;padding:0;}
+  .p-search-clear:hover{background:var(--sandal);color:var(--ink);}
+  /* Category badges on cards */
+  .cat-badges{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px;justify-content:center;}
+  .cat-badge{font-size:.72rem;font-weight:700;color:var(--brass-text);background:var(--sandal);
+    padding:.25em .7em;border-radius:20px;border:1px solid var(--hair);}
   section{padding:52px 0;}
   .p-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
   .pcard{background:var(--parchment);border:1px solid var(--hair);border-radius:4px;padding:28px 24px;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s;}
@@ -90,7 +104,7 @@
   @media(max-width:900px){
     nav.links{display:none !important;}
     .menu-btn{display:block;}
-    .desktop-cta{display:none;}
+    .desktop-cta{display:none !important;}
   }
   /* Full screen mobile overlay - appended to body by JS */
   .mobile-overlay{
@@ -167,7 +181,22 @@
   <div class="wrap">
     <span class="eyebrow"><span class="om">॥ श्री ॥</span> <span data-t="purohits_eyebrow">Verified &amp; hand-selected</span></span>
     <h1 data-t="meet_purohits">Meet our purohits</h1>
-    <p data-t="purohits_desc">Every purohit here is personally verified for their vidhi, lineage and experience. Filter by the language you'd like the ceremony performed in.</p>
+    <p data-t="purohits_desc">Every purohit here is personally verified for their vidhi, lineage and experience. Filter by category or search for a specific ceremony.</p>
+
+    <!-- Ceremony search bar -->
+    <div class="p-search-wrap">
+      <span class="p-search-icon">🔍</span>
+      <input type="text" id="pSearchInput" class="p-search-input" placeholder="Search by ceremony — e.g. griha pravesha, homa, satyanarayana…">
+      <button id="pSearchClear" class="p-search-clear" style="display:none;" aria-label="Clear">×</button>
+    </div>
+
+    <!-- Category filter -->
+    <div class="filters" id="catFilters">
+      <span class="lbl">Category</span>
+      <button class="on" data-cat="all">All</button>
+      <!-- category buttons injected by JS -->
+    </div>
+
     <div class="filters" id="filters">
       <span class="lbl" data-t="language_filter">Language</span>
       <button class="on" data-lang="all" data-t="filter_all">All</button>
@@ -201,19 +230,79 @@
 
 <script>
 const grid=document.getElementById('pgrid');
-let ALL=[]; // purohits loaded from the database
+let ALL=[];               // purohits from database
+let ALL_CATEGORIES=[];    // ceremony categories
+let ALL_CEREMONIES=[];    // all ceremonies with category info
+let CURRENT_LANG='all';
+let CURRENT_CAT='all';
+let SEARCH_QUERY='';
+
+// URL param: ceremony=... pre-selects and searches for that ceremony
+const urlParams = new URLSearchParams(window.location.search);
+const preselectCeremony = urlParams.get('ceremony');
 
 function initials(name){return (name||'?').trim().charAt(0).toUpperCase();}
 function stars(r){const full=Math.round(r);return '★'.repeat(full)+'☆'.repeat(5-full);}
 
-function render(lang){
+// Fuzzy match ceremony against a search query
+function ceremonyMatchesQuery(cer, q){
+  if(!q) return false;
+  q = q.toLowerCase().trim();
+  if((cer.name||'').toLowerCase().includes(q)) return true;
+  if((cer.sanskrit_name||'').toLowerCase().includes(q)) return true;
+  if(Array.isArray(cer.alternate_names)){
+    if(cer.alternate_names.some(a => (a||'').toLowerCase().includes(q))) return true;
+  }
+  if((cer.description||'').toLowerCase().includes(q)) return true;
+  return false;
+}
+
+// Given a purohit and a search query, check if any ceremony in their categories matches
+function purohitMatchesCeremonyQuery(p, q){
+  if(!q) return true;
+  const purohitCats = new Set(p.specializations || []);
+  if(!purohitCats.size) return false;
+  // Find ceremonies matching query — check if any belong to purohit's categories
+  return ALL_CEREMONIES.some(cer => {
+    if(!ceremonyMatchesQuery(cer, q)) return false;
+    return purohitCats.has(cer.category?.name);
+  });
+}
+
+function render(){
   grid.innerHTML='';
-  const list = lang==='all' ? ALL : ALL.filter(p => (p.languages||[]).includes(lang));
-  if(!list.length){grid.innerHTML='<p class="empty">'+t('no_purohits')+'</p>';return;}
+  let list = ALL;
+  if(CURRENT_LANG !== 'all'){
+    list = list.filter(p => (p.languages||[]).includes(CURRENT_LANG));
+  }
+  if(CURRENT_CAT !== 'all'){
+    const catName = ALL_CATEGORIES.find(c => c.slug === CURRENT_CAT)?.name;
+    if(catName) list = list.filter(p => (p.specializations||[]).includes(catName));
+  }
+  if(SEARCH_QUERY){
+    list = list.filter(p => purohitMatchesCeremonyQuery(p, SEARCH_QUERY));
+  }
+  if(!list.length){
+    let msg = t('no_purohits');
+    if(SEARCH_QUERY){
+      msg = `No purohits found who perform ceremonies matching "${SEARCH_QUERY}".`;
+    } else if(CURRENT_CAT !== 'all'){
+      const catName = ALL_CATEGORIES.find(c => c.slug === CURRENT_CAT)?.name;
+      msg = `No purohits found in the "${catName}" category yet.`;
+    }
+    grid.innerHTML='<p class="empty">'+msg+'</p>';
+    return;
+  }
   list.forEach(p=>{
     const rateLine = p.rating
       ? `<div class="rate"><span class="stars">${stars(p.rating)}</span> ${Number(p.rating).toFixed(1)} · ${p.reviews_count||0} ${t('reviews')}</div>`
       : `<div class="rate"><span class="stars">★★★★★</span> ${t('new_purohit')}</div>`;
+    // Show category badges (specializations are now categories, not individual ceremonies)
+    const badges = (p.specializations||[]).map(cat => {
+      const catObj = ALL_CATEGORIES.find(c => c.name === cat);
+      const icon = catObj?.icon || '◆';
+      return `<span class="cat-badge">${icon} ${cat}</span>`;
+    }).join('');
     const el=document.createElement('div');el.className='pcard';
     el.innerHTML=`
       <div class="medallion">${initials(p.name)}</div>
@@ -225,31 +314,92 @@ function render(lang){
         <div><b>${p.experience_years||'—'}</b><small>${t('years')}</small></div>
         <div><b>${(p.languages||[]).length}</b><small>${t('languages_count')}</small></div>
       </div>
-      <div class="tags">${(p.specializations||[]).map(tag=>`<span class="tag">${td(tag)}</span>`).join('')}</div>
+      <div class="cat-badges">${badges}</div>
       ${rateLine}
       <a class="btn btn-primary" href="purohit-profile.html?slug=${encodeURIComponent(p.slug)}">${t('view_profile')}</a>`;
     grid.appendChild(el);
   });
 }
 
+function renderCategoryFilters(){
+  const cf = document.getElementById('catFilters');
+  if(!cf) return;
+  // Preserve the "All" and label
+  const html = ['<span class="lbl">Category</span>',
+    '<button class="' + (CURRENT_CAT==='all'?'on':'') + '" data-cat="all">All</button>'];
+  ALL_CATEGORIES.forEach(c => {
+    html.push(`<button class="${CURRENT_CAT===c.slug?'on':''}" data-cat="${c.slug}">${c.icon||''} ${c.name}</button>`);
+  });
+  cf.innerHTML = html.join('');
+  cf.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      cf.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      CURRENT_CAT = b.dataset.cat;
+      render();
+    });
+  });
+}
+
 async function load(){
   grid.innerHTML='<p class="empty">Loading purohits…</p>';
-  const { data, error } = await db
-    .from('purohits')
-    .select('slug,name,honorific,location,languages,specializations,experience_years,rating,reviews_count')
-    .eq('is_active', true)
-    .order('name');
-  if(error){ grid.innerHTML='<p class="empty">Couldn\'t load purohits: '+error.message+'</p>'; console.error(error); return; }
-  ALL = data || [];
-  render('all');
+  const [purRes, catRes, cerRes] = await Promise.all([
+    db.from('purohits')
+      .select('slug,name,honorific,location,languages,specializations,experience_years,rating,reviews_count')
+      .eq('is_active', true).order('name'),
+    db.from('ceremony_categories').select('*').eq('is_active', true).order('sort_order'),
+    db.from('ceremonies').select('*, category:ceremony_categories(slug,name,icon)').eq('is_active', true)
+  ]);
+  if(purRes.error){ grid.innerHTML='<p class="empty">Couldn\'t load purohits: '+purRes.error.message+'</p>'; return; }
+  ALL = purRes.data || [];
+  ALL_CATEGORIES = catRes.data || [];
+  ALL_CEREMONIES = cerRes.data || [];
+  renderCategoryFilters();
+
+  // If URL has ?ceremony=xxx, prefill the search bar with that ceremony's name
+  if(preselectCeremony){
+    const cer = ALL_CEREMONIES.find(c => c.slug === preselectCeremony);
+    if(cer){
+      SEARCH_QUERY = cer.name;
+      const searchInput = document.getElementById('pSearchInput');
+      const searchClear = document.getElementById('pSearchClear');
+      if(searchInput) searchInput.value = cer.name;
+      if(searchClear) searchClear.style.display = 'block';
+    }
+  }
+  render();
 }
 load();
+
+// Language filter
 document.querySelectorAll('#filters button').forEach(b=>{
   b.addEventListener('click',()=>{
     document.querySelectorAll('#filters button').forEach(x=>x.classList.remove('on'));
-    b.classList.add('on');render(b.dataset.lang);
+    b.classList.add('on');
+    CURRENT_LANG = b.dataset.lang;
+    render();
   });
 });
+
+// Ceremony search
+const psi = document.getElementById('pSearchInput');
+const psc = document.getElementById('pSearchClear');
+if(psi){
+  psi.addEventListener('input', e => {
+    SEARCH_QUERY = e.target.value;
+    psc.style.display = SEARCH_QUERY ? 'block' : 'none';
+    render();
+  });
+}
+if(psc){
+  psc.addEventListener('click', () => {
+    SEARCH_QUERY = '';
+    psi.value = '';
+    psc.style.display = 'none';
+    render();
+    psi.focus();
+  });
+}
 // --- Mobile menu overlay ---
 (function(){
   const menuBtn = document.querySelector('.menu-btn');

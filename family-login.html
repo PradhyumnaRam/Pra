@@ -2,14 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Sign in — e-Purohita</title>
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#B01E24">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="e-Purohita">
-  <link rel="apple-touch-icon" href="/android-chrome-192x192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@300;400;500;600;700;800&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
@@ -18,114 +12,97 @@
 <script src="translations.js"></script>
 <style>
   :root{
-    --parchment:#F6EDD6;--parchment-2:#F1E4C4;--sandal:#ECDCB4;--sandal-deep:#E3CF9E;
-    --ink:#2A1A10;--ink-soft:#6B5844;--kumkum:#B01E24;--kumkum-deep:#7C1418;
-    --brass:#9C7A2E;--brass-text:#7A5E1E;--leaf:#3F6B3A;--leaf-tint:#E4E9D6;
-    --hair:rgba(122,94,30,.28);--shadow:0 1px 0 rgba(122,94,30,.18),0 18px 40px -28px rgba(42,26,16,.45);
+    --parchment:#F6EDD6;--sandal:#ECDCB4;--ink:#2A1A10;--ink-soft:#6B5844;
+    --kumkum:#B01E24;--kumkum-deep:#7C1418;--brass:#9C7A2E;--brass-text:#7A5E1E;
+    --leaf:#3F6B3A;--leaf-tint:#E4E9D6;--hair:rgba(122,94,30,.28);
     --display:'Marcellus',serif;--body:'Mulish',system-ui,sans-serif;--sans-skt:'Tiro Devanagari Sanskrit',serif;
   }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased;
-    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;}
-  h1,h2{font-family:var(--display);font-weight:400;line-height:1.14;margin:0;}
-  a{color:inherit;text-decoration:none;}
-  .wrap{max-width:1000px;margin:0 auto;padding:0 24px;}
-  header{border-bottom:1px solid var(--hair);background:rgba(246,237,214,.9);}
-  .bar{display:flex;align-items:center;justify-content:space-between;height:70px;}
-  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;}
-  .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
+  body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--body);line-height:1.6;
+    background-image:radial-gradient(rgba(122,94,30,.05) 1px,transparent 1px);background-size:22px 22px;
+    min-height:100vh;display:flex;flex-direction:column;}
+  a{color:var(--kumkum);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  header{padding:24px 0;text-align:center;}
+  .brand{display:inline-flex;align-items:center;gap:.6rem;font-family:var(--display);font-size:1.4rem;color:var(--ink);text-decoration:none;}
+  .brand .mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 40%,var(--kumkum),var(--kumkum-deep));
+    color:#F6EDD6;font-family:var(--sans-skt);box-shadow:0 0 0 3px rgba(156,122,46,.35);}
   .brand em{color:var(--kumkum);font-style:normal;}
-  .lang-sel{display:flex;align-items:center;gap:.5rem;font-size:.9rem;}
-  .lang-sel select{font-family:var(--body);font-size:.9rem;background:transparent;border:1px solid var(--brass);border-radius:3px;padding:.4em .6em;cursor:pointer;color:var(--ink);}
-  .lang-sel select:focus{outline:none;border-color:var(--kumkum);}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-family:var(--body);font-weight:700;font-size:.92rem;padding:.7em 1.3em;border-radius:2px;border:1px solid transparent;cursor:pointer;transition:.16s;}
-  .btn-primary{background:var(--kumkum);color:#F6EDD6;}
-  .btn-primary:hover{background:var(--kumkum-deep);}
-  .btn-primary:disabled{background:var(--sandal-deep);color:var(--ink-soft);cursor:not-allowed;}
-  .login-wrap{max-width:410px;margin:64px auto;}
-  .login-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;box-shadow:var(--shadow);padding:36px 32px;}
-  .login-card .om{font-family:var(--sans-skt);color:var(--kumkum);font-size:1.7rem;text-align:center;display:block;}
-  .login-card h1{font-size:1.7rem;text-align:center;margin:.3rem 0 .2rem;}
-  .login-card p{text-align:center;color:var(--ink-soft);font-size:.92rem;margin:0 0 1.4rem;}
-  .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1rem;}
-  .field label{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);}
-  input{font-family:var(--body);font-size:.95rem;color:var(--ink);background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.65em .75em;width:100%;}
-  input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
-  .password-input-wrap{position:relative;}
-  .password-input-wrap input{padding-right:2.6rem;}
-  .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:1.1rem;padding:6px 8px;opacity:.6;transition:opacity .16s;line-height:1;}
-  .pw-toggle:hover{opacity:1;}
-  .msg{display:none;border-radius:3px;padding:.6rem .8rem;font-size:.85rem;font-weight:700;margin-top:.4rem;}
+  main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;
+    box-shadow:0 8px 32px -12px rgba(42,26,16,.25);padding:36px 32px;max-width:400px;width:100%;}
+  .card h1{font-family:var(--display);font-size:1.8rem;margin:0 0 8px;text-align:center;}
+  .card .lead{color:var(--ink-soft);font-size:.9rem;text-align:center;margin:0 0 24px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-text);margin-bottom:6px;}
+  .field input{width:100%;font-family:var(--body);font-size:.95rem;color:var(--ink);
+    background:#fffdf6;border:1px solid var(--hair);border-radius:3px;padding:.65em .8em;}
+  .field input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(156,122,46,.15);}
+  .phone-row{display:flex;gap:0;}
+  .phone-row .prefix{background:var(--sandal);border:1px solid var(--hair);border-right:none;
+    border-radius:3px 0 0 3px;padding:.65em .9em;font-weight:800;color:var(--ink);font-size:.95rem;}
+  .phone-row input{border-radius:0 3px 3px 0;}
+  .pw-wrap{position:relative;}
+  .pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;padding:4px;}
+  .btn{display:block;width:100%;font-family:var(--body);font-weight:800;font-size:1rem;
+    padding:.8em;border-radius:3px;border:none;cursor:pointer;transition:.16s;background:var(--kumkum);color:#F6EDD6;}
+  .btn:hover{background:var(--kumkum-deep);}
+  .btn:disabled{opacity:.6;cursor:not-allowed;}
+  .msg{display:none;padding:.6em .8em;border-radius:3px;font-size:.85rem;font-weight:600;margin-bottom:12px;}
   .msg.err{display:block;background:#f6e0e0;border:1px solid var(--kumkum);color:var(--kumkum-deep);}
-  .link-line{text-align:center;margin-top:1.2rem;font-size:.92rem;color:var(--ink-soft);}
-  .link-line a{color:var(--kumkum);font-weight:700;}
-  .link-line a:hover{text-decoration:underline;}
-  footer{border-top:1px solid var(--hair);margin-top:40px;padding:24px 0;color:var(--ink-soft);font-size:.85rem;text-align:center;}
+  .msg.ok{display:block;background:var(--leaf-tint);border:1px solid var(--leaf);color:var(--leaf);}
+  .foot{text-align:center;margin-top:20px;font-size:.88rem;color:var(--ink-soft);}
+  .forgot{display:block;text-align:right;font-size:.82rem;margin-top:-8px;margin-bottom:16px;}
+  @media(max-width:480px){.card{padding:28px 22px;}}
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap bar">
-    <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
-    <div class="lang-sel">
-      <label for="langSel" style="margin:0;">🌐</label>
-      <select id="langSel">
-        <option value="en">English</option>
-        <option value="kn">ಕನ್ನಡ</option>
-      </select>
-    </div>
-  </div>
+  <a class="brand" href="index.html"><span class="mark">ॐ</span>e‑<em>Purohita</em></a>
 </header>
 
-<div class="login-wrap">
-  <div class="login-card">
-    <span class="om">॥ श्री ॥</span>
-    <h1 id="title">Sign in</h1>
-    <p id="desc">Sign in to view purohits and book ceremonies.</p>
-    
-    <form id="form">
-      <div class="field">
-        <label for="email" id="lbl_email">Email address</label>
-        <input id="email" type="email" autocomplete="username">
-      </div>
-      
-      <div class="field password-wrap">
-        <label for="password" id="lbl_password">Password</label>
-        <div class="password-input-wrap">
-          <input id="password" type="password" autocomplete="current-password">
-          <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">👁</button>
-        </div>
-        <a href="#" onclick="alert('Password reset via email is currently disabled during testing. Please contact us to reset your password.');return false;" style="font-size:.82rem;color:var(--ink-soft);font-weight:700;margin-top:.4rem;display:inline-block;text-decoration:none;" data-t="forgot_password">Forgot password?</a>
-      </div>
-      
-      <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%;">Sign in</button>
-    </form>
-    
-    <div class="msg" id="msg"></div>
-    <div class="link-line">
-      <span id="noAccount">Don't have an account?</span>
-      <a href="family-register.html" id="registerLink">Register here</a>
-    </div>
-  </div>
-</div>
+<main>
+  <div class="card">
+    <h1>Welcome back</h1>
+    <p class="lead">Sign in to your e-Purohita account.</p>
 
-<footer>e‑Purohita</footer>
+    <form id="loginForm">
+      <div class="msg" id="loginMsg"></div>
+
+      <div class="field">
+        <label for="phone">Mobile number</label>
+        <div class="phone-row">
+          <span class="prefix">+91</span>
+          <input type="tel" id="phone" inputmode="numeric" maxlength="10" required placeholder="10-digit number" autocomplete="tel">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="password" required placeholder="Your password" autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-target="password">👁</button>
+        </div>
+      </div>
+
+      <a class="forgot" href="forgot-password.html">Forgot password?</a>
+
+      <button class="btn" type="submit" id="loginBtn">Sign in</button>
+    </form>
+
+    <p class="foot">
+      New to e-Purohita? <a href="family-register.html">Create an account</a>
+    </p>
+  </div>
+</main>
 
 <script>
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
+function phoneToEmail(phone){ return phone + '@epurohita.phone'; }
 
-function updateUI(){
-  $('title').textContent=t('family_login_title');
-  $('desc').textContent=t('family_login_desc');
-  $('lbl_email').textContent=t('family_email');
-  $('lbl_password').textContent=t('family_password');
-  $('submitBtn').textContent=t('family_signin_btn');
-  $('noAccount').textContent=t('family_no_account');
-  $('registerLink').textContent=t('family_register_link');
-}
-
-// If already logged in, redirect straight to home (or saved page)
-(async function checkAlreadyLoggedIn(){
+// If already logged in, redirect
+(async function checkSession(){
   const { data:{ session } } = await db.auth.getSession();
   if(session){
     const dest = localStorage.getItem('redirectAfterLogin') || 'index.html';
@@ -134,92 +111,56 @@ function updateUI(){
   }
 })();
 
-$('langSel').value = localStorage.getItem('lang') || 'en';
-$('langSel').addEventListener('change',(e)=>{
-  localStorage.setItem('lang', e.target.value);
-  
-// Password toggle - eye icon
-document.querySelectorAll('.pw-toggle').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const input=document.getElementById(btn.dataset.target);
-    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
-    else{ input.type='password'; btn.textContent='👁'; }
+// Password toggle
+document.querySelectorAll('.pw-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const input = $(btn.dataset.target);
+    if(input.type === 'password'){ input.type = 'text'; btn.textContent = '🙈'; }
+    else { input.type = 'password'; btn.textContent = '👁'; }
   });
 });
 
-// Phone input - limit to 10 digits, numbers only
-document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>{
-  input.setAttribute('maxlength','10');
-  input.setAttribute('inputmode','numeric');
-  input.addEventListener('input',(e)=>{
-    e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
-  });
+$('phone').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
 });
 
-updateUI();
-});
-
-$('form').addEventListener('submit',async(e)=>{
+$('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const email=$('email').value.trim();
-  const password=$('password').value;
-  const btn=$('submitBtn');
-  const msgBox=$('msg');
-  
-  btn.disabled=true;
-  btn.textContent=t('loading');
-  
-  const { data, error }=await db.auth.signInWithPassword({ email, password });
-  if(error){
-    msgBox.className='msg err';
-    // Map to friendly error
-    const msg = (error.message||'').toLowerCase();
-    let friendly = t('err_login_failed');
-    if(msg.includes('invalid') || msg.includes('credentials')) friendly = t('err_invalid_credentials');
-    else if(msg.includes('network') || msg.includes('fetch')) friendly = t('err_network');
-    else if(msg.includes('rate limit')) friendly = t('err_too_many_attempts');
-    msgBox.textContent=friendly;
-    btn.disabled=false;
-    btn.textContent=t('family_signin_btn');
+  const msg = $('loginMsg');
+  msg.className = 'msg';
+  const phone    = $('phone').value.trim();
+  const password = $('password').value;
+  if(!/^[6-9]\d{9}$/.test(phone)){
+    msg.className = 'msg err';
+    msg.textContent = 'Please enter a valid 10-digit Indian mobile number.';
     return;
   }
-  
-  // Redirect to purohits page or back to referrer
-  // Redirect to saved page or home
-  const dest = localStorage.getItem('redirectAfterLogin') || 'index.html';
-  localStorage.removeItem('redirectAfterLogin');
-  location.href = dest;
+  const btn = $('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+
+  const email = phoneToEmail(phone);
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+  if(error){
+    msg.className = 'msg err';
+    const m = (error.message || '').toLowerCase();
+    if(m.includes('invalid') || m.includes('credentials')){
+      msg.textContent = 'Wrong number or password. Please try again.';
+    } else {
+      msg.textContent = error.message;
+    }
+    btn.disabled = false; btn.textContent = 'Sign in';
+    return;
+  }
+
+  msg.className = 'msg ok';
+  msg.textContent = '✓ Signed in! Redirecting…';
+  setTimeout(() => {
+    const dest = localStorage.getItem('redirectAfterLogin') || 'index.html';
+    localStorage.removeItem('redirectAfterLogin');
+    location.href = dest;
+  }, 800);
 });
-
-
-// Password toggle - eye icon
-document.querySelectorAll('.pw-toggle').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const input=document.getElementById(btn.dataset.target);
-    if(input.type==='password'){ input.type='text'; btn.textContent='🙈'; }
-    else{ input.type='password'; btn.textContent='👁'; }
-  });
-});
-
-// Phone input - limit to 10 digits, numbers only
-document.querySelectorAll('input[type="tel"],input[data-phone]').forEach(input=>{
-  input.setAttribute('maxlength','10');
-  input.setAttribute('inputmode','numeric');
-  input.addEventListener('input',(e)=>{
-    e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
-  });
-});
-
-updateUI();
-</script>
-<script>
-if("serviceWorker" in navigator && location.hostname !== "localhost" && !location.hostname.includes("claudeusercontent")){
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/service-worker.js")
-      .then(r => console.log("SW registered:", r.scope))
-      .catch(e => console.log("SW failed:", e));
-  });
-}
 </script>
 </body>
 </html>

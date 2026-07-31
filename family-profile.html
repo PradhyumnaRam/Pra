@@ -99,9 +99,9 @@
   <div class="wrap bar">
     <a class="brand" href="index.html"><span class="mark">ॐ</span><b>e‑<em>Purohita</em></b></a>
     <nav class="links" id="mainNav">
-      <a href="purohits.html">Purohits</a>
-      <a href="my-bookings.html">My Bookings</a>
-      <a href="family-profile.html" class="active">My Profile</a>
+      <a href="#" id="backBtn" style="display:inline-flex;align-items:center;gap:.4em;font-weight:700;font-size:.88rem;color:var(--ink-soft);">
+        ← Back
+      </a>
     </nav>
   </div>
 </header>
@@ -139,12 +139,6 @@
         <div class="field-lbl">Full name</div>
         <div class="field-val" id="dispName">—</div>
         <div></div>
-      </div>
-
-      <div class="field-row">
-        <div class="field-lbl">Email</div>
-        <div class="field-val" id="dispEmail">—</div>
-        <span class="coming-soon">Change · Coming soon</span>
       </div>
 
       <div class="field-row">
@@ -210,14 +204,12 @@ async function load(){
   const address = profile?.address || '';
   const lang    = profile?.language_pref === 'kn' ? 'ಕನ್ನಡ' : 'English';
   const since   = new Date(session.user.created_at).toLocaleDateString('en-IN', {year:'numeric',month:'long',day:'numeric'});
-  const email   = session.user.email;
 
   $('avatarLetter').textContent = name.trim().charAt(0).toUpperCase();
   $('heroName').textContent     = name;
-  $('heroEmail').textContent    = email;
+  $('heroEmail').textContent    = phone !== '—' ? '+91 ' + phone : '';
   $('dispName').textContent     = name;
-  $('dispEmail').textContent    = email;
-  $('dispPhone').textContent    = phone;
+  $('dispPhone').textContent    = phone !== '—' ? '+91 ' + phone : '—';
   $('dispLang').textContent     = lang;
   $('dispSince').textContent    = since;
   $('addressInput').value       = address;
@@ -253,6 +245,16 @@ $('saveAddrBtn').addEventListener('click', async () => {
 $('signOutBtn').addEventListener('click', async () => {
   await db.auth.signOut();
   location.href = 'index.html';
+});
+
+// Back button — go to previous page or home
+document.getElementById('backBtn').addEventListener('click', e => {
+  e.preventDefault();
+  if(document.referrer && !document.referrer.includes('family-login')) {
+    history.back();
+  } else {
+    location.href = 'index.html';
+  }
 });
 
 load();
