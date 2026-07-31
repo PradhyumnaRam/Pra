@@ -6,6 +6,7 @@
 <title>Admin Dashboard — e-Purohita</title>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#B01E24">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="e-Purohita">
@@ -104,8 +105,17 @@
   .cer-cat-filter button:hover{border-color:var(--brass);}
   .cer-cat-filter button.on{background:var(--kumkum);color:#F6EDD6;border-color:var(--kumkum);}
   .cer-admin-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
-  .cer-admin-card{background:#fffdf6;border:1px solid var(--hair);border-radius:5px;padding:14px 16px;position:relative;}
-  .cer-admin-card.inactive{opacity:.55;background:var(--sandal);}
+  .cer-admin-card{background:#fffdf6;border:1px solid var(--hair);border-radius:5px;padding:14px 16px;position:relative;transition:.16s;}
+  .cer-admin-card.inactive{background:#f6e0e0;border-color:#c74545;border-width:1.5px;}
+  .cer-admin-card.inactive .name,.cer-admin-card.inactive .skt{text-decoration:line-through;opacity:.7;}
+  .cer-admin-card.inactive .desc,.cer-admin-card.inactive .meta{opacity:.6;}
+  .cer-admin-card .inactive-badge{display:none;position:absolute;top:10px;right:10px;
+    background:#c74545;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.05em;
+    text-transform:uppercase;padding:.25em .7em;border-radius:20px;}
+  .cer-admin-card.inactive .inactive-badge{display:inline-block;}
+  .cer-admin-card .actions button.reactivate{background:var(--leaf);color:#F6EDD6;border-color:var(--leaf);font-weight:800;}
+  .cer-admin-card .actions button.reactivate:hover{background:#2f5a2a;border-color:#2f5a2a;color:#fff;}
+  .cer-admin-card .actions button.deactivate:hover{border-color:#c74545;color:#c74545;}
   .cer-admin-card .cer-icon-name{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
   .cer-admin-card .cer-icon-name .icon{font-size:1.6rem;}
   .cer-admin-card .name{font-family:var(--display);font-size:1.05rem;color:var(--ink);}
@@ -696,6 +706,7 @@ function renderCerAdminList(){
       ? `₹${Number(c.price_min).toLocaleString('en-IN')} – ₹${Number(c.price_max).toLocaleString('en-IN')}`
       : '—';
     return `<div class="cer-admin-card${c.is_active?'':' inactive'}">
+      <span class="inactive-badge">⊘ Inactive</span>
       <div class="cer-icon-name">
         <div class="icon">${c.icon || c.category?.icon || '◆'}</div>
         <div>
@@ -705,13 +716,14 @@ function renderCerAdminList(){
       </div>
       <div>
         <span class="cat-tag">${c.category?.name || '—'}</span>
-        ${c.is_active ? '' : '<span class="cat-tag" style="background:#eee;color:#666;">Inactive</span>'}
       </div>
       <p class="desc">${c.description || '<i>No description</i>'}</p>
       <div class="meta">${c.occasion || ''} · ${c.duration_hours ? c.duration_hours+'h' : ''} · ${price}</div>
       <div class="actions">
         <button data-action="edit" data-id="${c.id}">✎ Edit</button>
-        <button data-action="toggle" data-id="${c.id}">${c.is_active?'⊘ Deactivate':'✓ Activate'}</button>
+        ${c.is_active
+          ? `<button data-action="toggle" data-id="${c.id}" class="deactivate">⊘ Deactivate</button>`
+          : `<button data-action="toggle" data-id="${c.id}" class="reactivate">✓ Reactivate</button>`}
         <button data-action="delete" data-id="${c.id}" class="danger">🗑 Delete</button>
       </div>
     </div>`;
@@ -728,7 +740,10 @@ async function handleCerAction(action, id){
     openCerEditor(c);
   } else if(action === 'toggle'){
     const newStatus = !c.is_active;
-    if(!confirm(`${newStatus?'Activate':'Deactivate'} "${c.name}"? ${newStatus?'It will appear to families again.':'It will be hidden from families.'}`)) return;
+    const msg = newStatus
+      ? `Reactivate "${c.name}"?\n\nIt will appear to families again on the home page and in search.`
+      : `Deactivate "${c.name}"?\n\nIt will be hidden from families but stay in your admin list. You can reactivate anytime.`;
+    if(!confirm(msg)) return;
     const { error } = await db.from('ceremonies').update({ is_active: newStatus }).eq('id', id);
     if(error){ alert('Update failed: '+error.message); return; }
     await loadCeremoniesAdmin();
