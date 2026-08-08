@@ -89,6 +89,24 @@
   .cat-picker-card .cat-icon{font-size:1.5rem;}
   .cat-picker-card .cat-name{font-family:var(--display);font-size:.9rem;color:var(--ink);line-height:1.2;}
   .cat-picker-card .cat-count{font-size:.7rem;color:var(--ink-soft);margin-top:2px;}
+  .cat-picker-card .view-cers-btn{margin-top:6px;background:none;border:none;color:var(--kumkum);font-size:.72rem;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:3px;text-decoration:underline;font-family:var(--body);}
+  .cat-picker-card .view-cers-btn:hover{background:var(--sandal);}
+  /* Ceremony list modal */
+  .cer-list-modal{display:none;position:fixed;inset:0;background:rgba(42,26,16,.6);z-index:10000;
+    align-items:center;justify-content:center;padding:20px;}
+  .cer-list-modal.on{display:flex;}
+  .cer-list-card{background:var(--parchment);border:1px solid var(--brass);border-radius:6px;
+    max-width:480px;width:100%;max-height:80vh;overflow-y:auto;padding:28px 24px;position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .cer-list-close{position:absolute;top:12px;right:12px;background:none;border:none;
+    font-size:1.4rem;cursor:pointer;color:var(--ink-soft);width:32px;height:32px;border-radius:50%;padding:0;}
+  .cer-list-title{font-family:var(--display);font-size:1.4rem;margin:0 0 4px;display:flex;align-items:center;gap:10px;}
+  .cer-list-subtitle{color:var(--ink-soft);font-size:.85rem;margin:0 0 16px;}
+  .cer-list-items{display:flex;flex-direction:column;gap:8px;}
+  .cer-list-item{padding:10px 12px;background:#fffdf6;border:1px solid var(--hair);border-radius:4px;}
+  .cer-list-item .name{font-family:var(--display);font-size:1rem;color:var(--ink);}
+  .cer-list-item .skt{font-family:var(--sans-skt);font-size:.85rem;color:var(--brass-text);}
+  .cer-list-item .desc{font-size:.8rem;color:var(--ink-soft);margin-top:4px;line-height:1.4;}
   @media(max-width:600px){.cat-picker-grid{grid-template-columns:1fr;}}
   .cer-item{display:flex;align-items:center;gap:.5rem;padding:8px 10px;border-radius:4px;
     background:var(--parchment);border:1px solid var(--hair);cursor:pointer;transition:.14s;}
@@ -215,6 +233,16 @@
 
 <footer><div class="wrap"><p class="foot-note">e‑Purohita · Purohit console</p></div></footer>
 
+<!-- Ceremony list modal -->
+<div class="cer-list-modal" id="cerListModal">
+  <div class="cer-list-card">
+    <button class="cer-list-close" id="cerListClose" aria-label="Close">×</button>
+    <h2 class="cer-list-title" id="cerListTitle"></h2>
+    <p class="cer-list-subtitle" id="cerListSubtitle"></p>
+    <div class="cer-list-items" id="cerListItems"></div>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 let PUROHIT = null;
@@ -248,11 +276,14 @@ async function load(){
   // Load all categories and render picker
   const { data:allCats } = await db.from('ceremony_categories')
     .select('*').eq('is_active',true).order('sort_order');
-  // Also count ceremonies per category
+  // Load full ceremony data (for the "View ceremonies" modal)
   const { data:allCer } = await db.from('ceremonies')
-    .select('category_id').eq('is_active',true);
+    .select('id,name,sanskrit_name,description,category_id,icon').eq('is_active',true).order('sort_order');
   const counts = {};
   (allCer||[]).forEach(c => { counts[c.category_id] = (counts[c.category_id]||0) + 1; });
+  // Cache for modal
+  window._ALL_CATEGORIES = allCats || [];
+  window._ALL_CEREMONIES_FULL = allCer || [];
 
   const currentSpecs = new Set(p.specializations || []);
   const grid = $('catPickerGrid');
@@ -262,14 +293,27 @@ async function load(){
     const card = document.createElement('div');
     card.className = 'cat-picker-card' + (isOn ? ' on' : '');
     card.dataset.catName = c.name;
+    card.dataset.catId = c.id;
     card.innerHTML = `
       <div class="cat-check">✓</div>
       <div class="cat-icon">${c.icon || '◆'}</div>
       <div class="cat-name">${c.name}</div>
       <div class="cat-count">${counts[c.id]||0} ceremonies</div>
+      <button type="button" class="view-cers-btn" data-view-cat-id="${c.id}">View ceremonies</button>
     `;
-    card.addEventListener('click', () => card.classList.toggle('on'));
+    card.addEventListener('click', (e) => {
+      if(e.target.classList.contains('view-cers-btn')) return;
+      card.classList.toggle('on');
+    });
     grid.appendChild(card);
+  });
+
+  // "View ceremonies" buttons
+  grid.querySelectorAll('.view-cers-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCeremonyListModal(btn.dataset.viewCatId);
+    });
   });
 
   // Select all / none
@@ -288,6 +332,45 @@ async function load(){
   $('loadingMsg').hidden     = true;
   $('profileContent').hidden = false;
 }
+
+// Ceremony list modal
+function openCeremonyListModal(catId){
+  const cat = (window._ALL_CATEGORIES || []).find(c => c.id === catId);
+  if(!cat) return;
+  const cers = (window._ALL_CEREMONIES_FULL || []).filter(c => c.category_id === catId);
+  $('cerListTitle').innerHTML = `<span>${cat.icon || '◆'}</span> ${cat.name}`;
+  $('cerListSubtitle').textContent = `${cers.length} ceremonies in this category` + (cat.sanskrit_name ? ` · ${cat.sanskrit_name}` : '');
+  if(!cers.length){
+    $('cerListItems').innerHTML = '<p style="color:var(--ink-soft);">No ceremonies in this category yet.</p>';
+  } else {
+    $('cerListItems').innerHTML = cers.map(c => `
+      <div class="cer-list-item">
+        <div class="name">${c.icon || ''} ${c.name}</div>
+        ${c.sanskrit_name ? `<div class="skt">${c.sanskrit_name}</div>` : ''}
+        ${c.description ? `<div class="desc">${c.description}</div>` : ''}
+      </div>
+    `).join('');
+  }
+  $('cerListModal').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeCeremonyListModal(){
+  $('cerListModal').classList.remove('on');
+  document.body.style.overflow = '';
+}
+// Attach modal close handlers
+(function(){
+  const closeBtn = $('cerListClose');
+  const modal = $('cerListModal');
+  if(closeBtn) closeBtn.addEventListener('click', closeCeremonyListModal);
+  if(modal) modal.addEventListener('click', e => {
+    if(e.target.id === 'cerListModal') closeCeremonyListModal();
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && modal && modal.classList.contains('on')) closeCeremonyListModal();
+  });
+})();
 
 $('saveProfileBtn').addEventListener('click', async () => {
   if(!PUROHIT) return;

@@ -244,6 +244,9 @@
       <select id="langSel" style="font-family:inherit;font-size:.85rem;background:transparent;border:1px solid var(--brass);border-radius:3px;padding:.35em .5em;cursor:pointer;color:var(--ink);">
         <option value="en">EN</option>
         <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिं (beta)</option>
+        <option value="ta">த (beta)</option>
+        <option value="te">తె (beta)</option>
       </select>
       <a href="purohits.html" class="btn btn-primary desktop-cta">All purohits</a>
     </div>
@@ -471,6 +474,21 @@ async function init(){
     o.dataset.price = c.base_price || 0;
     cerSelect.appendChild(o);
   });
+
+  // Pre-select ceremony from URL param (?ceremony=<slug>)
+  // This carries the user's choice from index page → purohits page → purohit profile
+  const urlParams = new URLSearchParams(window.location.search);
+  const preselectSlug = urlParams.get('ceremony');
+  if(preselectSlug){
+    const match = CEREMONIES.find(c => c.slug === preselectSlug);
+    if(match){
+      cerSelect.value = match.id;
+      // Fire change event so any price calculations update
+      cerSelect.dispatchEvent(new Event('change'));
+      // Store for later use (auto-opens booking modal below)
+      window._PRESELECT_CEREMONY_ID = match.id;
+    }
+  }
 
   // 4. Pre-fill booking modal — works for both family users AND purohits booking as users
   const { data:{ session } } = await db.auth.getSession();

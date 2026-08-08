@@ -171,6 +171,9 @@
       <select id="langSel" style="font-family:inherit;font-size:.85rem;background:transparent;border:1px solid var(--brass);border-radius:3px;padding:.35em .5em;cursor:pointer;color:var(--ink);">
         <option value="en">EN</option>
         <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिं (beta)</option>
+        <option value="ta">த (beta)</option>
+        <option value="te">తె (beta)</option>
       </select>
       <a href="index.html#ceremonies" class="btn btn-primary desktop-cta">Browse ceremonies</a>
     </div>
@@ -317,7 +320,7 @@ function render(){
       </div>
       <div class="cat-badges">${badges}</div>
       ${rateLine}
-      <a class="btn btn-primary" href="purohit-profile.html?slug=${encodeURIComponent(p.slug)}">${t('view_profile')}</a>`;
+      <a class="btn btn-primary" href="purohit-profile.html?slug=${encodeURIComponent(p.slug)}${preselectCeremony ? '&ceremony=' + encodeURIComponent(preselectCeremony) : ''}">${t('view_profile')}</a>`;
     grid.appendChild(el);
   });
 }
