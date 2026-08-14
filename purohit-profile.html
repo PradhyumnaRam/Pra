@@ -450,20 +450,20 @@ async function init(){
   (unav||[]).forEach(r=> UNAVAIL.add(`${r.slot_date}|${r.slot_period}`));
 
   // 3. Load only ceremonies this purohit can perform
-  // purohit.specializations is an array of ceremony names
-  const purohitCeremonies = p.specializations || [];
+  // NEW: purohit.specializations now stores category NAMES (e.g. "Homas", "Vratas")
+  // We match by looking up each ceremony's category name.
+  const purohitCategories = new Set(p.specializations || []);
   const { data:cer } = await db.from('ceremonies')
-    .select('id,slug,name,base_price')
+    .select('id,slug,name,base_price,category:ceremony_categories(name)')
     .eq('is_active', true)
     .order('sort_order');
-  // Filter to only ceremonies the purohit specialises in
-  CEREMONIES = (cer || []).filter(c =>
-    purohitCeremonies.some(spec =>
-      spec.toLowerCase().includes(c.name.toLowerCase()) ||
-      c.name.toLowerCase().includes(spec.toLowerCase())
-    )
-  );
-  // If no match found (e.g. specializations not set), show all
+  // Filter to only ceremonies in the purohit's specialised categories
+  CEREMONIES = (cer || []).filter(c => {
+    if(!purohitCategories.size) return true;  // if not set, show all
+    const catName = c.category?.name;
+    return catName && purohitCategories.has(catName);
+  });
+  // Safety: if filter results in empty, fall back to showing all
   if(CEREMONIES.length === 0) CEREMONIES = cer || [];
   const cerSelect = document.getElementById('bkCeremony');
   CEREMONIES.forEach(c => {
@@ -471,22 +471,23 @@ async function init(){
     o.value = c.id;
     o.textContent = td(c.name);
     o.dataset.enName = c.name;
+    o.dataset.slug = c.slug;
     o.dataset.price = c.base_price || 0;
     cerSelect.appendChild(o);
   });
 
   // Pre-select ceremony from URL param (?ceremony=<slug>)
-  // This carries the user's choice from index page → purohits page → purohit profile
   const urlParams = new URLSearchParams(window.location.search);
   const preselectSlug = urlParams.get('ceremony');
+  console.log('[preselect] URL slug:', preselectSlug, '| ceremonies loaded:', CEREMONIES.length);
   if(preselectSlug){
     const match = CEREMONIES.find(c => c.slug === preselectSlug);
     if(match){
+      console.log('[preselect] Matched:', match.name, '→ selecting', match.id);
       cerSelect.value = match.id;
-      // Fire change event so any price calculations update
       cerSelect.dispatchEvent(new Event('change'));
-      // Store for later use (auto-opens booking modal below)
-      window._PRESELECT_CEREMONY_ID = match.id;
+    } else {
+      console.warn('[preselect] Ceremony slug "'+preselectSlug+'" not found in this purohit\'s ceremonies');
     }
   }
 
@@ -616,7 +617,26 @@ function showBookingModal(dateStr, period){
   document.getElementById('bkMsg').style.display = 'none';
   document.getElementById('bkGpsStatus').hidden = true;
   document.getElementById('bkPriceLine').hidden = true;
-  document.getElementById('bkCeremony').value = '';
+
+  // Ceremony dropdown: if URL had ?ceremony=<slug>, keep that selection.
+  // Otherwise reset to blank.
+  const urlParams = new URLSearchParams(window.location.search);
+  const preselectSlug = urlParams.get('ceremony');
+  const cerSel = document.getElementById('bkCeremony');
+  if(preselectSlug){
+    // Find the option whose data-slug matches
+    const matchOpt = Array.from(cerSel.options).find(o => o.dataset.slug === preselectSlug);
+    if(matchOpt){
+      cerSel.value = matchOpt.value;
+      // Trigger change so price updates
+      cerSel.dispatchEvent(new Event('change'));
+    } else {
+      cerSel.value = '';
+    }
+  } else {
+    cerSel.value = '';
+  }
+
   document.getElementById('bkAddress').value = '';
   document.getElementById('bkLandmark').value = '';
   document.getElementById('bkNotes').value = '';
